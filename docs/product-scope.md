@@ -6,16 +6,17 @@ release. V1.1 real-model acceptance ended in **FAIL** and PR #3 remains
 
 ## Product position
 
-Global Growth Skills is five independently installable Agent Skills for
+Global Growth Skills provides five independently installable Agent Skills for
 international go-to-market work. Each Skill keeps its own repository,
 installation unit and version.
 
 Global GTM Harness is the optional local system that coordinates research and
 planning across the five Skills.
 
-**Official positioning: AI-native GTM Research & Planning Harness.**
+Start with a single Skill for a focused task. Use the local Harness when a
+project needs shared evidence, approval records or resumable work.
 
-### Core workflow
+### Example multi-stage workflow
 
 Product Context → Market Research → ICP & Positioning → Acquisition → Sales &
 Retention → Growth Experiments → GTM Package
