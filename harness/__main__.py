@@ -111,8 +111,13 @@ def main():
                 default="fixture",
             )
             selection = command.add_mutually_exclusive_group()
-            selection.add_argument("--stages", nargs="+")
-            selection.add_argument("--goal")
+            selection.add_argument(
+                "--stages", nargs="+", help="exact stage IDs in scope: " + ", ".join(ROLES)
+            )
+            selection.add_argument(
+                "--goal", help="short label such as 'market strategy' or 'full workflow'; "
+                "use --stages for complex requests"
+            )
         if name in {"step", "resume", "handoff"}:
             command.add_argument(
                 "--checkouts-dir", type=Path, help="directory with Skill repos named by stage"

@@ -6,7 +6,7 @@ import unittest
 
 from harness.adapters import FixtureAdapter
 from harness.orchestrator import Harness
-from harness.contracts import digest, encode
+from harness.contracts import HarnessError, digest, encode
 from harness.store import DDL
 
 PROJECT = {
@@ -60,6 +60,18 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(state["plan"], ["launch"])
         self.assertEqual([item["kind"] for item in state["artifacts"]], ["launch-plan"])
         self.assertEqual(state["decisions"], [])
+
+    def test_unclear_goal_can_be_retried_with_explicit_scope(self):
+        with self.assertRaisesRegex(HarnessError, "--stages"):
+            self.h.start("retry", goal="全链路，不做销售")
+        self.h.start("retry", stages=["content"])
+        self.assertEqual(self.h.status("retry")["plan"], ["content"])
+
+    def test_excluded_stage_has_no_artifacts(self):
+        self.h.start("narrow", goal="不要做销售，只做实验")
+        state = self.h.step("narrow", FixtureAdapter())
+        self.assertEqual(state["plan"], ["experiments"])
+        self.assertEqual([a["kind"] for a in state["artifacts"]], ["experiment-plan"])
 
     def test_migrates_v1_and_preserves_saved_checkpoint(self):
         old = self.path.parent / "old.sqlite"

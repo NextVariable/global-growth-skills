@@ -1,4 +1,4 @@
-# GTM Harness 1.0.0
+# GTM Harness
 
 ## 架构与任务选择
 
@@ -12,7 +12,22 @@ flowchart LR
   State --> Gate["独立审批与 Mock 执行"]
 ```
 
-运行时只调度所选角色，并在所选节点之间检查上游完成状态。内容可单独用项目背景起草，获客可单独做渠道方案，销售不依赖获客。实验接收所选且已完成的上游产物。`--goal` 使用可检查的关键词规则，未匹配时要求 `--stages`。默认 `start` 维持旧双阶段兼容行为。五个固定 SHA 继续从合集安装目录清单读取，见[发布验收](../V1_RELEASE_READINESS.md)、[V1.0 发布说明](v1.0.0-release.md)与[Release Gate](../validation/release-gate-v1.0.0.json)。
+运行时只调度所选角色，并在所选节点之间检查上游完成状态。内容可单独用项目背景起草，获客可单独做渠道方案，销售不依赖获客。实验接收所选且已完成的上游产物。默认 `start` 维持旧双阶段兼容行为。五个固定 SHA 继续从合集安装目录清单读取，见[发布验收](../V1_RELEASE_READINESS.md)、[V1.0 发布说明](v1.0.0-release.md)与[Release Gate](../validation/release-gate-v1.0.0.json)。
+
+### 如何指定范围（本分支）
+
+让 Codex 根据用户要求选出要交付的阶段，把阶段 ID 传给 `--stages`。可选值是 `strategy`、`content`、`launch`、`sales`、`experiments`。例如，只写面向销售团队的落地页时选 `--stages content`。需要调研和渠道计划时选 `--stages strategy launch`。只用一个 Skill 时也可以跳过 CLI，直接在宿主中调用。
+
+`--goal` 只适合短标签。相对 v1.0.0，匹配范围已收窄。原先传整段自然语言的自动化应改用 `--stages`。
+
+| 输入 | 结果 |
+|---|---|
+| `--goal "完整 GTM"` 或 `--goal "full workflow"` | 五个阶段 |
+| `--goal "完整的渠道发布计划"` | 仅获客 |
+| `--goal "不要做销售，只做实验"` | 仅实验 |
+| `--goal "销售，不做销售"` 或无法识别的目标 | 提示指定阶段，不创建运行记录 |
+
+省略两个参数时，沿用战略和内容两个阶段。默认执行方式为离线样例。模糊请求应先确认范围，不要改用默认阶段。已创建的运行保留原有计划。
 
 ## Codex 宿主
 
