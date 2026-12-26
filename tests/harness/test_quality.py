@@ -94,6 +94,20 @@ class QualityTests(unittest.TestCase):
                 if not expected:
                     self.assertIn("budget_limit", [c["name"] for c in result["items"][-1]["checks"]])
 
+    def test_explicit_additional_spend_counts_towards_the_cap(self):
+        from harness.provenance import budget_match
+        cap = dict(amount_minor=50000, currency="USD", unit="total")
+        for text, ok in [
+            ("Budget: $300. Additional mandatory spend: $250.", False),
+            ("Budget: $300. Additional spend: $150. Extra fee: $50.", True),
+            ("预算为300美元。另需支付250美元。", False),
+            ("Budget: $300. Extra fee: €20.", False),
+            ("Budget: $300. Extra fee: $20 per day.", False),
+            ("Budget: $300. Our price is $250 per seat.", True),
+        ]:
+            with self.subTest(text=text):
+                self.assertIs(budget_match(text, cap), ok)
+
     def test_budget_description_is_not_a_recurring_rate(self):
         from harness.provenance import budget_match
         cap = {"amount_minor": 50000, "currency": "USD", "unit": "paid promotion for the proposed pilot"}

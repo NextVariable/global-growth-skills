@@ -305,8 +305,15 @@ def budget_match(text, budget):
     if " per " in basis or basis in {"day", "week", "month", "quarter", "year"}:
         expected = _units("per " + basis)
     cap = None
+    extras = 0
     for match in MONEY_PATTERN.finditer(text):
-        if _money_role(text, match) != "budget":
+        before, after = _clause(text, match)
+        # Count only explicitly additive costs, never unrelated subscription prices.
+        additive = re.search(
+            r"^(?:(?:additional|extra) (?:mandatory )?(?:spend|costs?|fees?)|另需支付|额外(?:费用|支出))\s*[:：]?\s*$",
+            before,
+        )
+        if not additive and _money_role(text, match) != "budget":
             continue
         token = _checked_money(text, match, currency)
         if not token or digits is None or currency not in token[1]:
@@ -314,14 +321,18 @@ def budget_match(text, budget):
         minor = token[0].scaleb(digits)
         if minor != minor.to_integral_value() or minor > budget["amount_minor"]:
             return False
-        before, after = _clause(text, match)
         # A comma may separate the quoted amount from its billing unit.
         suffix = re.match(r"[，,]\s*((?:每|per |each )[^，,。.;；\n]+)", text[match.end():], re.I)
         units = _units(" ".join((before, after, suffix[1] if suffix else "")))
-        if units != expected or (cap is not None and cap != minor):
+        if units != expected:
+            return False
+        if additive:
+            extras += minor
+        elif cap is not None and cap != minor:
             return False  # Conflicting caps need review, even if both are below the limit.
-        cap = minor
-    return True if cap is not None else None
+        else:
+            cap = minor
+    return cap + extras <= budget["amount_minor"] if cap is not None else None
 
 
 def price_match(text, price):

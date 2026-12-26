@@ -108,20 +108,24 @@ def _metrics(kind, text):
 def _copy_checks(text, brief):
     """Only enforce explicit surface constraints. Meaning still needs review."""
     checks = [{"name": "nonempty_copy", "ok": bool(text.strip())}]
-    headline = re.search(
-        r"\b(a|one|single|two|three|four|five|\d{1,3}) (?:chinese |english )?(?:headline|title)s?\b"
-        r"|([一二两三四五六七八九十]|\d{1,3})[个条行](?:不同的?)?(?:中文|英文)?标题|(单行)标题", brief, re.I,
+    label = re.search(
+        r"\b(a|one|single|two|three|four|five|\d{1,3}) (?:chinese |english )?(?:headline|title|button label)s?\b"
+        r"|([一二两三四五六七八九十]|\d{1,3})[个条行](?:不同的?)?(?:中文|英文)?(?:标题|按钮文案)|(单行)标题", brief, re.I,
     )
-    if headline and not re.search(r"\b(?:and|plus|with)\b.*(?:sentence|body|subtitle|subhead|description|cta)|副标题|正文|说明句", brief, re.I):
+    buttons = label and re.search(r"按钮文案|button label", label[0], re.I)
+    if buttons and not re.search(r"一行一[个条]|每行一[个条]|one per line", brief, re.I):
+        label = None  # Button labels may share a line unless the brief says otherwise.
+    if label and not re.search(r"\b(?:and|plus|with)\b.*(?:sentence|body|subtitle|subhead|description|cta)|副标题|正文|说明句", brief, re.I):
         counts = {"a": 1, "single": 1, "单行": 1, "两": 2}
         counts.update(zip("一二三四五六七八九十", range(1, 11)))
         counts.update(zip(("one", "two", "three", "four", "five"), range(1, 6)))
-        token = next(g for g in headline.groups() if g).casefold()
+        token = next(g for g in label.groups() if g).casefold()
         count = int(token) if token.isdecimal() else counts[token]
         lines = [line.strip().casefold() for line in text.splitlines() if line.strip()]
-        checks.append({"name": "single_headline" if count == 1 else "headline_count", "ok": len(lines) == count})
+        name = "button_count" if buttons else "single_headline" if count == 1 else "headline_count"
+        checks.append({"name": name, "ok": len(lines) == count})
         if count > 1 and re.search(r"不同|distinct|different", brief, re.I):
-            checks.append({"name": "distinct_headlines", "ok": len(set(lines)) == len(lines)})
+            checks.append({"name": "distinct_buttons" if buttons else "distinct_headlines", "ok": len(set(lines)) == len(lines)})
     limit = re.search(
         r"(?:at most|max(?:imum)?|no more than|最多|不超过|限)\s*(\d{1,5})\s*(characters?|个?字|words?)"
         r"|(\d{1,5})\s*个?字以?内", brief, re.I,

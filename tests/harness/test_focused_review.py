@@ -111,6 +111,10 @@ class FocusedReview(unittest.TestCase):
             ("给两条标题，每条最多8字，不加标点", "一条", False),
             ("给两条标题，每条最多8字，不加标点", "一条\n第二条", True),
             ("Two headlines, one per line", "Just one", False),
+            ("给两个按钮文案，一行一个", "立即导出", False),
+            ("给两个按钮文案，一行一个", "立即导出\n下载文件", True),
+            ("Two button labels, one per line", "Export", False),
+            ("Two button labels on the same line", "Get started / Learn more", True),
             ("给两条不同的中文标题", "只有一条", False),
             ("A headline and one supporting sentence.", "Headline\nSupporting copy.", True),
         ]:
