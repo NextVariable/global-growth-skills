@@ -193,14 +193,28 @@ PROSE_PATTERNS = {
         r"\b\d+(?:\.\d+)?\s*%\s*(?:of|increase|decrease|growth|conversion|churn|retention|discount)"
         r"|(?:\bsave|折扣|优惠|立减)\s*\d+(?:\.\d+)?\s*[%％]"
     ),
-    "cited_research_in_prose": r"\b(?:according to|per the|a \d{4} (?:report|survey|study)|(?:report|survey|study) (?:found|shows?))\b",
+    "cited_research_in_prose": (
+        r"\b(?:according to(?! (?:the|our) (?:eventual )?(?:approved|internal) (?:rules?|policy)\b)"
+        r"|per the|a \d{4} (?:report|survey|study)|(?:report|survey|study) (?:found|shows?))\b"
+    ),
     "forecast_in_prose": r"\b(?:forecast|projected to|expected to reach|CAGR)\b",
     "price_in_prose": MONEY_PATTERN,
 }
 
 
+# A symbolic cost formula and a list of monitoring inputs are not projections.
+# Leave numeric forecasts and any other claims on the same line visible.
+_FORECAST_LABEL = re.compile(
+    r"^[ \t]*forecast (?=(?:[a-z]+ ){0,5}(?:formula|expenditure|costs?|spend)"
+    r"[ \t]*=[ \t]*[a-z ]+[+÷−-][a-z ,+÷−-]+\.?[ \t]*$)"
+    r"|(?<=\band )(?:(?:incremental|current|latest) )?forecast(?=[ \t]*\|)",
+    re.I | re.M,
+)
+
+
 def prose_review(text):
     text = re.sub(r"[*`_]", "", text)
+    text = _FORECAST_LABEL.sub("", text)
     return [
         name
         for name, pattern in PROSE_PATTERNS.items()

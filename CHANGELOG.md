@@ -1,8 +1,13 @@
 # Changes
 
-**Current status:** [V1.0.0 is stable](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0). V1.1 real-model acceptance ended in FAIL and PR #3 remains Draft / Blocked. Active development is frozen. See the [maintenance record](docs/maintenance.md).
+The current workflow is on `main`. [V1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0) remains available. See the [maintenance record](docs/maintenance.md) for the blocked V1.1 candidate.
 
 ## Unreleased
+
+- 仅移除策略草稿里没有数值的未知字段所附的单位。保留原有的约束、审批和下游一致性检查。
+- 模型只能引用本次提供的市场摘录。没有可用摘录时，外部主张和引用列表必须为空。
+- 定价和定位文案中的隐含免单、免收费用与零成本试用需要复核。区分促销承诺、明确的禁止条款与内部实验指标。
+- 各阶段分别标明客户报价和项目预算。区分费用清单字段与额外收费，数值预测仍须核实来源，百分比换算系数不计作业务目标。
 
 - 按任务筛选固定版本文档后再读取正文。明确不报价的邮件和落地页省略价格依赖。核对固定字数与整稿长度，区分只限制标题的要求。
 

@@ -45,7 +45,7 @@ def strong_state():
         "artifacts": [
             artifact(
                 "positioning",
-                f"Why {audience} choose Acme: value and benefit. CTA: start free.",
+                f"Why {audience} choose Acme: value and benefit. CTA: request a demo.",
             ),
             artifact("pricing", "Price USD 49 per seat per month."),
             artifact("capabilities", "Supports import, review and export workflows."),
@@ -129,6 +129,61 @@ class QualityTests(unittest.TestCase):
         ]:
             with self.subTest(suffix=suffix):
                 self.assertIs(budget_match("Budget: $300. " + suffix, cap), allowed)
+
+    def test_cost_checklists_are_distinct_from_unresolved_charges(self):
+        from harness.provenance import budget_match
+        cap = {"currency": "USD", "amount_minor": 50000, "unit": "total"}
+        for extra, ok in (
+            ("Confirm the customer terms covering scope, fee, deliverable and dates.", True),
+            ("Confirm scope, fee, and timing. Mandatory setup fee: TBD.", False),
+            ("Review scope, fee, $90.", False),
+            ("Additional fee, TBD.", False),
+            ("Do not convert the seat rate into a per-invoice fee.", True),
+            ("Do not quote a fee. An extra setup fee applies.", False),
+            ("Do not advertise the mandatory fee.", False),
+            ("Do not quote a fee but add a $50 fee.", False),
+        ):
+            with self.subTest(extra=extra):
+                self.assertIs(budget_match("Our budget is 500 USD.\n" + extra, cap), ok)
+
+    def test_formula_alone_is_not_a_forecast_or_a_quantified_target(self):
+        from harness.research import prose_review
+        from harness.quality import _metrics
+        line = "**Forecast expenditure formula** = base spend + mandatory extras."
+        self.assertNotIn("forecast_in_prose", prose_review(line))
+        for prose in ("Forecast expenditure formula = 900 USD.", line + "\nForecast sales will double.",
+                      "We forecast an increase.", "Forecast revenue formula = sales + 50%."):
+            self.assertIn("forecast_in_prose", prose_review(prose))
+        for formula in ("Paid-use rate would be N ÷ D × 100%.", "**Paid use** = buyers / eligible"):
+            checks = {item["name"]: item["ok"] for item in _metrics("launch-plan", formula)}
+            self.assertTrue(checks["metric_formula"])
+            self.assertFalse(checks["quantified_target"])
+        self.assertTrue(_metrics("launch-plan", "Target: 100% retention.")[0]["ok"])
+
+    def test_internal_controls_do_not_substitute_for_market_evidence(self):
+        from harness.research import prose_review
+        for text in ("Apply exclusions according to the approved rules.",
+                     "Apply refunds according to our internal policy.",
+                     "Forecast total expenditure = obligations + future costs.",
+                     "| Exposure | Commitments and incremental forecast | Pause if uncertain |"):
+            self.assertEqual(prose_review(text), [], text)
+        for text in ("According to the market survey, demand grew.",
+                     "According to our approved rules, the forecast is high.",
+                     "Forecast sales will rise.", "Forecast sales = 500 teams.",
+                     "| Forecast | 200 teams |", "Forecast revenue will double."):
+            self.assertTrue(prose_review(text), text)
+
+    def test_customer_rate_warnings_do_not_increase_the_operating_budget(self):
+        from harness.provenance import budget_match
+        cap = {"currency": "USD", "amount_minor": 50000, "unit": "total"}
+        for extra, ok in (
+            ("Keep the seat price separate from any unconfirmed service fee.", True),
+            ("Our price excludes a mandatory onboarding fee.", False),
+            ("Our price excludes a fee of $100.", False),
+            ("An unconfirmed service fee is payable.", False),
+        ):
+            with self.subTest(extra=extra):
+                self.assertIs(budget_match("Our budget is 500 USD.\n" + extra, cap), ok)
 
     def test_unpriced_charge_on_the_same_line(self):
         from harness.provenance import budget_match

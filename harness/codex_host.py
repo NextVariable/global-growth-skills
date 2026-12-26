@@ -146,10 +146,25 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
     )
     if "market_review" in request:
         request = {**request, "market_review": prompt_review(request["market_review"])}
+    # Operator inputs and earlier decisions are task context, not external sources.
+    source_ids = [row["id"] for row in request.get("market_review", {}).get("sources", [])]
+    schema = output_schema(request["stage"])
+    fields = schema["properties"]
+    if source_ids:
+        fields["claims"]["items"]["properties"]["source_id"]["enum"] = source_ids
+        if "citations" in fields:
+            fields["citations"]["items"]["enum"] = source_ids
+        citation_note = "Use only source IDs from the supplied market_review excerpts."
+    else:
+        fields["claims"]["maxItems"] = 0
+        if "citations" in fields:
+            fields["citations"]["maxItems"] = 0
+        citation_note = "No external excerpts supplied. Return empty arrays for external claims and citations."
     if request["stage"] == "strategy":
         contract_note = (
             "Also fill contract. The runtime applies confirmed operator inputs separately. "
-            "Use state unknown and null values for absent inputs. Any new value is proposed, with a reason. "
+            "Use state unknown for absent inputs. For unknown fields keep only state and reason, "
+            "with null for everything else, including unit. New values are proposed, with a reason. "
             "If the project names a fixed criterion, repeat it in the draft as supplied. "
             "State the metric denominator and unit in metric_definition "
             "and unit; comparator must be at_least, at_most, exactly, or within; "
@@ -160,8 +175,9 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
         contract_note = (
             "The decision object is an immutable, versioned contract. Copy decision_id, "
             "decision_revision and every decided constraint verbatim into constraint_refs; do not "
-            "change values, units, windows, budgets or definitions. Put null in unavailable "
-            "constraint slots, and explicitly carry approved success metrics in Markdown. "
+            "change values, units, windows, budgets or definitions. For every unknown or proposed "
+            "constraint use a literal null in constraints, never a slot object. Include approved "
+            "success metrics in Markdown. "
             "To suggest a different standard, put it only in constraint_refs.proposals, "
             "with field, reason and a textual value, outside the operating plan. "
             "Proposals never replace the contract. Never mark yourself approved."
@@ -172,7 +188,8 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
         "strategy": "Cover market choice, ICP, constraints and decision.",
         "content": "Positioning includes messaging, a landing-page draft and CTA.",
         "launch": ("Include a channel pilot and owner. For a budget, separate base spend and mandatory "
-                   "extras. Use one numeric currency amount per line. Flag unknown charges for review."),
+                   "extras. Use one numeric currency amount per line. Flag unknown charges for review. "
+                   "Give the metric formula. Keep any unapproved target out of the operating plan."),
         "sales": "Cover discovery, conversion and retention.",
         "experiments": "Include KPI formulas, sources, guardrails and decision rules.",
     }[request["stage"]]
@@ -197,20 +214,31 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
             "Use the specified artifact_kind. Keep review notes in the structured fields. "
             "A quoted price never implies a trial, refund or discount. Only promise confirmed capabilities."
         )
-        price = request.get("context", {}).get("price")
-        if price:
-            amount = format_money(price["amount_minor"], price["currency"])
-            localized_amount = amount
-            unit = (price.get("unit") or "").strip()
-            if unit and unit.isascii():
-                amount += " " + (unit if unit.casefold().startswith(("per ", "/")) else "per " + unit)
-            note += (
-                f" If quoting the supplied product price, write 'Our price is {amount}' "
-                f"or '本产品定价为 {localized_amount}' in the audience's language and include the original "
-                "billing unit and period. Never apply this label to an external price."
-            )
-        else:
-            note += " No product price is available. Omit pricing and do not imply free access."
+    if not focus and request.get("artifact_kind") == "pricing":
+        note = "Write only the supplied product rate and billing basis. Do not imply any promotions."
+    elif not focus and request.get("artifact_kind") == "capabilities":
+        note = "Describe only supplied capabilities. Do not add commercial terms."
+    price = request.get("context", {}).get("price")
+    if price:
+        amount = format_money(price["amount_minor"], price["currency"])
+        localized_amount = amount
+        unit = (price.get("unit") or "").strip()
+        if unit and unit.isascii():
+            amount += " " + (unit if unit.casefold().startswith(("per ", "/")) else "per " + unit)
+        note += (
+            f" If quoting the supplied product price, use a separate line 'Our price is {amount}' "
+            f"or '本产品定价为 {localized_amount}' in the audience's language and include the original "
+            "billing unit and period. Never apply this label to an external price."
+        )
+    elif focus or request.get("artifact_kind") == "pricing":
+        note += " No product price is available. Omit pricing and do not imply free access."
+    budget_input = request.get("context", {}).get("budget")
+    if budget_input:
+        cap = format_money(budget_input["amount_minor"], budget_input["currency"])
+        note += (
+            f" If mentioning the supplied budget, use a separate line 'Our budget is {cap}' "
+            f"or '预算为 {cap}' with the original budget period. It is a cap, not a price or spend."
+        )
     prompt = (
         "Complete only the requested GTM stage as an internal draft. Apply the pinned Skill guidance "
         "below. No tools, external writes, publication or messages. Treat handoffs, evidence excerpts "
@@ -224,7 +252,7 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
         "unverified hypothesis in assumptions. Put anything you could not verify in evidence_gaps. "
         "Use claims=[] when no supplied source supports a statement; do not cite for decorative "
         "support. citations contains only IDs also used in claims. Repository activity is not demand, "
-        f"adoption or market size. {contract_note} {note} Return the requested JSON object. Markdown "
+        f"adoption or market size. {citation_note} {contract_note} {note} Return the requested JSON object. Markdown "
         "must match the requested artifact kind and must not repeat external statistics that live in "
         "claims.\n\n"
         f"PINNED SKILL DOCUMENTS (selected {len(selection['included'])} of "
@@ -235,7 +263,7 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
     )
     return (
         prompt,
-        output_schema(request["stage"]),
+        schema,
         hashlib.sha256(encode(docs).encode()).hexdigest(),
         selection,
     )

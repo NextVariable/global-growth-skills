@@ -217,6 +217,9 @@ def _money_role(text, match):
         or re.search(r"^(?:试点|推广|现金|总)*预算", after)
     ):
         return "budget"
+    # "Our price excludes a fee of $X" quotes the fee, not the product rate.
+    if re.search(r"\b(?:excludes?|excluding|plus|extra|additional)\b.*\b(?:fees?|surcharges?)\b", before):
+        return None
     if (
         re.search(r"^(?:[-#> ]+)?(?:开源软件许可|软件许可|本产品(?:定价|价格|订阅)|许可费用)"
                   r"[^0-9.,;]{0,20}$", before)
@@ -314,11 +317,25 @@ def budget_match(text, budget):
         expected = _units("per " + basis)
     cap = None
     extras = 0
-    for clause in CLAUSE_BOUNDARY.split(text):
+    # A bare field name in a scope checklist adds no charge. Keep every
+    # amount and all qualified, mandatory or unresolved fees in the scan.
+    fee_text = re.sub(r"\b(scope|deliverables?|timing|dates?),\s+fees?,"
+                      r"(?=\s+(?:and\s+)?(?:scope|deliverables?|timing|dates?)\b)",
+                      r"\1,", text, flags=re.I)
+    for clause in CLAUSE_BOUNDARY.split(fee_text):
         if not _EXTRA_COST.search(clause):
             continue
         if re.fullmatch(r"\s*(?:no (?:extra |additional |setup )?fees?|无额外费用)\s*", clause, re.I):
             continue
+        # Quoting rules alone are not spending commitments. Always inspect
+        # explicit amounts, mandatory charges and separate clauses.
+        if not re.search(r"\d|[$€£¥]|\b(?:mandatory|required|extra|setup|applies|plus|tbd|payable)\b",
+                         clause, re.I):
+            if re.match(r"\s*(?:do not|never) (?:convert|quote|charge|promise)\b", clause, re.I):
+                continue
+            if re.search(r"\b(?:seat|customer|subscription|product) price\b.*"
+                         r"\b(?:separate|distinct) from\b.*\bfees?\s*$", clause, re.I):
+                continue
         # A base budget does not resolve an adjacent unpriced charge.
         if not any(_money_role(clause, m) != "budget" for m in MONEY_PATTERN.finditer(clause)):
             return False

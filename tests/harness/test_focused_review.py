@@ -125,13 +125,52 @@ class FocusedReview(unittest.TestCase):
     def test_unverified_promotions_are_not_approved_by_matching_price(self):
         price = "Our price is 12.99 USD per seat per month."
         for offer in ("First year free.", "Enjoy a free trial.", "Buy ten seats and get five free.",
-                      "首年免费。", "免费试用。", "买三送一。"):
+                      "首年免费。", "免费试用。", "买三送一。",
+                      "Your first month is on us.", "We waive the fee for the first billing cycle.",
+                      "首个账期由我们买单。", "Try it for thirty days at no cost.",
+                      "The activation fee is waived.", "Try it at **zero cost**.",
+                      "Start at no charge.", "首月免单。", "免收首月服务费。", "首期不收费。"):
             with self.subTest(offer=offer):
                 pkg = review(price + "\n" + offer)
                 self.assertEqual(pkg["status"], "needs_quality_review")
                 self.assertIn("commercial_terms", [c["name"] for c in pkg["quality"]["items"][0]["checks"]])
-        for limits in ("No free trial.", "不提供免费试用。"):
+        for limits in ("No free trial.", "不提供免费试用。", "We do not waive fees.",
+                       "Setup fees are not waived.", "No fee waiver.", "不减免服务费。",
+                       "You can rely on us.", "There is no cost estimate yet."):
             self.assertEqual(review(price + "\n" + limits)["status"], "ready_for_internal_review")
+
+    def test_prohibition_lists_do_not_grant_permission_for_a_later_offer(self):
+        price = "Our price is 12.99 USD per seat per month. "
+        for text, ok in (
+            ("Do not imply immediate availability, free trials or discounts.", True),
+            ("No free trials, discounts or guaranteed savings are approved.", True),
+            ("不提供免费试用、折扣或退款。", True),
+            ("Do not promise discounts, but the first month is on us.", False),
+            ("No discounts, try it at no cost.", False),
+            ("No sign-up required, free trial.", False),
+            ("First month is on us when you sign up.", False),
+            ("Our focus is on US agencies.", True),
+            ("Do not imply free trials or discounts. We waive the activation fee.", False),
+            ("不提供免费试用，但首月免单。", False),
+        ):
+            with self.subTest(text=text):
+                result = review(price + text)
+                self.assertEqual(result["status"] == "ready_for_internal_review", ok)
+
+    def test_full_workflow_checks_customer_promises_without_flagging_internal_metrics(self):
+        from harness.quality import assess
+        state = {
+            "active_decision_id": None, "decisions": [],
+            "context": {"values": {"price": PRICE}},
+            "artifacts": [{"kind": kind, "status": "draft", "markdown": text} for kind, text in (
+                ("pricing", "Our price is 12.99 USD per seat per month. 首月免单。"),
+                ("positioning", "Your first month is on us."),
+                ("experiment-plan", "Guardrail: monitor refund rate."),
+            )],
+        }
+        items = assess(state)["items"]
+        flagged = [i["kind"] for i in items if any(c["name"] == "commercial_terms" for c in i["checks"])]
+        self.assertEqual(flagged, ["pricing", "positioning"])
 
     def test_language_and_unverified_automation_in_copy(self):
         brief = "两条中文标题，每条最多8字，不加标点"

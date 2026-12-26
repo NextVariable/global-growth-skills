@@ -146,11 +146,21 @@ def normalize_host_draft(result):
             return [without_nulls(item) for item in value]
         return value
 
-    return {
+    draft = {
         key: without_nulls(value) if key in {"contract", "constraint_refs"} else value
         for key, value in result.items()
         if key != "constraint_refs" or value is not None
     }
+    # A host may label an absent measure with a unit. There is no value
+    # to qualify. Never discard a number or rewrite a downstream declaration.
+    contract = draft.get("contract")
+    if isinstance(contract, dict):
+        for name in TEXT_FIELDS + NUMBER_FIELDS + WINDOW_FIELDS:
+            slot = contract.get(name)
+            if (isinstance(slot, dict) and slot.get("state") == "unknown"
+                    and "value" not in slot and isinstance(slot.get("unit"), str)):
+                slot.pop("unit")
+    return draft
 
 
 def build(raw, decision_id, values, claims=(), assumptions=()):

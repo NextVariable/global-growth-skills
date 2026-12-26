@@ -108,6 +108,30 @@ class DecisionContractTests(unittest.TestCase):
         self.assertEqual(contract["observation_window"]["value"], 14)
         validate("decision-contract", contract)
 
+    def test_host_unknown_metric_keeps_reason_without_implying_a_unit(self):
+        draft = copy.deepcopy(CONTRACT)
+        draft["sample_size"] = {"state": "unknown", "unit": "eligible teams",
+                                "value": None, "reason": "Reach unknown"}
+        draft["observation_window"] = {"state": "unknown", "unit": "days",
+                                       "value": None, "description": None}
+        result = dc.normalize_host_draft({"contract": draft, "recommendation": "Check reach"})
+        validate("strategy-result", result)
+        self.assertEqual(result["contract"]["sample_size"],
+                         {"state": "unknown", "reason": "Reach unknown"})
+        self.assertEqual(result["contract"]["observation_window"], {"state": "unknown"})
+        self.assertEqual(result["contract"]["target_value"], draft["target_value"])
+        self.assertEqual(draft["sample_size"]["unit"], "eligible teams")
+        self.assertEqual(dc.normalize_host_draft(result), result)
+
+    def test_unknown_with_a_value_or_fabricated_constraint_still_fails(self):
+        draft = copy.deepcopy(CONTRACT)
+        draft["sample_size"] = {"state": "unknown", "unit": "teams", "value": 0}
+        result = dc.normalize_host_draft({"contract": draft, "recommendation": "Check reach"})
+        with self.assertRaises(HarnessError):
+            validate("strategy-result", result)
+        refs = {"constraints": {"sample_size": {"state": "unknown", "unit": "teams"}}}
+        self.assertEqual(dc.normalize_host_draft({"constraint_refs": refs})["constraint_refs"], refs)
+
     def test_unknown_values_are_not_invented(self):
         draft = {key: {"state": "unknown"} for key in dc.FIELDS}
         contract = dc.build(

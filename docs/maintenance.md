@@ -1,6 +1,6 @@
 # Release status and maintenance
 
-Status recorded on 2026-11-25.
+For current installation instructions, see the [main quick start](../README.md#quick-start). This page preserves the release decision recorded on 2026-11-25.
 
 | Version | Status | Evidence |
 |---|---|---|

@@ -58,7 +58,7 @@ CHECKS = {
 }
 
 ASSUMPTION_LABEL = r"(?:assumption|hypothesis|assume|假设|推断|未验证)"
-FORMULA = r"[A-Za-z_\u4e00-\u9fff]+\s*=\s*[^\n]{2,}"
+FORMULA = r"[A-Za-z_\u4e00-\u9fff]+\s*=\s*[^\n]{2,}|\w\s*÷\s*\w"
 EXTERNAL_BLOCKING = {"missing_claims"}
 EVIDENCE_REVIEW = {"needs_review", "unsupported_claims", "partial", "conflict"}
 KIND_CATEGORY = {
@@ -88,6 +88,8 @@ def _checks(kind, text, audience=""):
 def _metrics(kind, text):
     if _category(kind) not in {"launch", "sales", "experiments"}:
         return []
+    # Converting a ratio into a percentage does not establish a target.
+    target_text = re.sub(r"[×*]\s*100\s*%", "", text)
     checks = []
     checks.append(
         {
@@ -96,13 +98,13 @@ def _metrics(kind, text):
                 re.search(
                     r"\b\d+(?:\.\d+)?\s*(?:%|percent|days?|weeks?|[- ]day|[- ]week|users?|teams?|天|周|用户|团队)"
                     r"|\b\d+(?:\.\d+)?\s+[A-Za-z\u4e00-\u9fff ]{2,24}\b(?:users?|teams?|customers?|用户|团队|客户)\b",
-                    text,
+                    target_text,
                     re.I,
                 )
             ),
         }
     )
-    checks.append({"name": "metric_formula", "ok": bool(re.search(FORMULA, text))})
+    checks.append({"name": "metric_formula", "ok": bool(re.search(FORMULA, text.replace("**", "")))})
     return checks
 
 
@@ -225,7 +227,9 @@ def _tokens(text):
 # record authenticates a rate, not a free period, rebate or refund promise.
 _PROMISE = re.compile(
     r"\b(?:(?<!-)free(?! (?:up|time|of errors)\b)|discounts?|refunds?|cashback|complimentary|money.back)\b"
-    r"|免费|赠送|买\S{1,5}送|折扣|退款|返现", re.I,
+    r"|\b(?:waiv(?:e[ds]?|ing)|(?:fee|charge) waivers?|(?:no|zero)[ -](?:cost|charge)"
+    r"(?! (?:estimate|data|breakdown)\b)|(?:is|are|month|week|year|cycle|invoice) on (?!(?-i:US) [a-z])us)\b"
+    r"|免费|赠送|买\S{1,5}送|折扣|退款|返现|免单|免收|减免|不收费|(?:我们|我方|平台)买单", re.I,
 )
 _AUTOMATION = re.compile(r"\bautomat(?:ed|ically|es?|ion)\b|自动|一键", re.I)
 
@@ -237,8 +241,29 @@ def _needs_review(text, pattern, approved=()):
         if clause.strip().casefold() in allowed:
             continue
         for hit in pattern.finditer(clause):
-            if not re.search(r"(?:\bno|\bwithout|不提供|不支持|没有|不含|无)\s*$", clause[:hit.start()], re.I):
+            if not re.search(r"(?:\bno|\bwithout|\bnot|n['’]t|不提供|不支持|没有|不含|无|不予|不)\s*$",
+                             clause[:hit.start()], re.I):
                 return True
+    return False
+
+
+def _commercial_terms(text):
+    # Scope a prohibition to a list of terms, never to a later affirmative offer.
+    text = re.sub(r"[*_`]", "", text)
+    for sentence in re.split(r"[.!?。！？\n;；]|\b(?:but|however|yet)\b|但是?|不过", text, flags=re.I):
+        hit = _PROMISE.search(sentence)
+        if not hit:
+            continue
+        prefix = sentence[:hit.start()].strip()
+        if (re.fullmatch(r"no|不提供|不得承诺", prefix, re.I)
+                or re.fullmatch(r"do not (?:imply|promise|offer)(?: .+,)?", prefix, re.I)):
+            terms = re.split(r"\s*(?:[,、，]|\b(?:or|and)\b|或|和)\s*", sentence[hit.start():], flags=re.I)
+            if all(re.fullmatch(r"(?:free trials?|discounts?|refunds?|guaranteed savings)"
+                                r"(?: (?:is|are) approved)?|免费试用|折扣|退款", t.strip(), re.I)
+                   for t in terms):
+                continue
+        if _needs_review(sentence, _PROMISE):
+            return True
     return False
 
 
@@ -338,10 +363,12 @@ def assess(state):
         if item["kind"] in rubrics:
             if omit_price(rubrics[item["kind"]], values.get("goal", "")) and MONEY_PATTERN.search(text):
                 issues.append("omit_price")
-            if _needs_review(text, _PROMISE):
-                issues.append("commercial_terms")
             if _needs_review(text, _AUTOMATION, values.get("capabilities", [])):
                 issues.append("capability_review")
+        # Internal experiment plans may discuss refund metrics without offering a refund.
+        if item["kind"] in rubrics or item["kind"] in {"pricing", "positioning"}:
+            if _commercial_terms(text):
+                issues.append("commercial_terms")
         if f"price_consistent_in_{item['kind']}" in failures:
             issues.append("price_and_unit")
         if f"budget_respected_in_{item['kind']}" in failures:

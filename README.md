@@ -1,4 +1,4 @@
-# Global Growth Skills & GTM Harness
+# Global Growth Skills
 
 Five standalone Skills for go-to-market work, with an optional local workflow for shared evidence and resumable projects.
 
@@ -11,7 +11,9 @@ Turn a product brief into research-backed decisions, channel plans and draft mat
 
 ## Release and maintenance status
 
-**Stable: [v1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0).** Active development is frozen and the project is in maintenance mode. V1.1 underwent real-model acceptance and received **FAIL**. [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) remains Draft / Blocked. Real commercial outcomes were not measured. [Release status and maintenance record](docs/maintenance.md)
+Use `main` for the current Skills and optional workflow. The catalog pins one tested commit per Skill. For a reproducible older installation, use [v1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0).
+
+The separate V1.1 candidate failed acceptance in [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3). See the [historical maintenance record](docs/maintenance.md). No commercial outcomes were measured.
 
 ## Skill map
 
@@ -58,14 +60,13 @@ flowchart LR
 
 ### Install Skills
 
-The commands below install the stable release. To test the catalog in this branch, stay on this checkout and skip the clone, directory change and switch to `v1.0.0`. Use an empty destination to keep existing installations intact.
+Install from `main` in a new checkout. To reproduce the original release, substitute `--branch v1.0.0` for `--branch main`. Choose a separate destination if you already have these Skills installed.
 
 Use the standard `npx skills add` path documented in each independent repository, or use the catalog installer with Git and Python 3.10+. The first installer command previews the selection. The second installs all five fixed versions, preserving licenses and existing installations.
 
 ```sh
-git clone https://github.com/NextVariable/global-growth-skills.git
+git clone --branch main https://github.com/NextVariable/global-growth-skills.git
 cd global-growth-skills
-git switch --detach v1.0.0
 python3 scripts/install.py --dest ~/.agents/skills
 python3 scripts/install.py --dest ~/.agents/skills --install
 ```

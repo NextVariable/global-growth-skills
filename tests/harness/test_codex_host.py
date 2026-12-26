@@ -47,6 +47,27 @@ class CodexHostTests(unittest.TestCase):
             self.assertEqual(set(fields["properties"]), set(fields["required"]))
             self.assertEqual(set(fields["required"]), {"source_id", "quote", "text"})
 
+    def test_model_can_only_cite_excerpts_in_its_handoff(self):
+        for stage in ("strategy", "content"):
+            req = dict(self.request, stage=stage)
+            _, schema, *_ = handoff(self.checkout, req)
+            fields = schema["properties"]
+            for key in (("claims", "citations") if stage == "strategy" else ("claims",)):
+                self.assertEqual(fields[key]["maxItems"], 0)
+            req["market_review"] = {
+                "citation_ids": ["visible", "hidden"],
+                "sources": [{"id": "visible", "capture": True, "excerpt": "Observed",
+                             "status": "reviewable", "freshness": "fresh",
+                             "observed_on": "2026-01-01", "valid_until": "2026-01-30"},
+                            {"id": "hidden", "excerpt": "For human review only"}],
+            }
+            prompt, schema, *_ = handoff(self.checkout, req)
+            fields = schema["properties"]
+            self.assertNotIn("For human review only", prompt)
+            self.assertEqual(fields["claims"]["items"]["properties"]["source_id"]["enum"], ["visible"])
+            if stage == "strategy":
+                self.assertEqual(fields["citations"]["items"]["enum"], ["visible"])
+
     def test_decision_schemas_use_the_strict_host_subset_recursively(self):
         from jsonschema import Draft202012Validator
 
@@ -75,6 +96,20 @@ class CodexHostTests(unittest.TestCase):
         prompt, *_ = handoff(self.checkout, self.request)
         self.assertIn("only the requested landing-page", prompt)
         self.assertNotIn("Positioning includes", prompt)
+
+    def test_full_workflow_attributes_the_rate_and_budget_separately(self):
+        self.request.update(stage="content", artifact_kind="pricing",
+                            context={"price": {"currency": "USD", "amount_minor": 1975,
+                                               "unit": "seat per month"}})
+        prompt, *_ = handoff(self.checkout, self.request)
+        self.assertIn("Our price is 19.75 USD per seat per month", prompt)
+        self.assertNotIn("Our budget is 19.75 USD", prompt)
+        self.request.update(stage="strategy", context={
+            "budget": {"currency": "USD", "amount_minor": 95000, "unit": "total pilot budget"},
+        })
+        prompt, *_ = handoff(self.checkout, self.request)
+        self.assertIn("Our budget is 950 USD", prompt)
+        self.assertNotIn("Our price is 950 USD", prompt)
 
     def test_pricing_action_does_not_repeat_the_rate(self):
         self.request.update(stage="content", artifact_kind="pricing", draft_focus="pricing-page",
