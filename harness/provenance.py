@@ -205,7 +205,7 @@ def _money_role(text, match):
     if (
         re.search(r"(?:试点|本轮|本项目|推广)?(?:总|现金|投放|推广)?预算\s*(?:为|是|上限为|[:：=])?\s*$", before)
         or re.search(r"(?:^|\b(?:our|the|this|approved|pilot|total|cash|trial|promotion) )"
-                     r"(?:(?:our|the|this|approved|pilot|total|cash|trial|promotion|project|monthly|weekly|yearly) ){0,4}budget\s*(?:(?:is|of|at)\b|[:=])?\s*$", before)
+                     r"(?:(?:our|the|this|approved|pilot|total|cash|trial|promotion|project|monthly|quarterly|weekly|yearly) ){0,4}budget\s*(?:(?:is|of|at)\b|[:=])?\s*$", before)
         or (
             re.search(r"^\s*(?:(?:cash|total|pilot|promotion)\s+)*budget\b", after)
             and re.search(r"^(?:a |the |our |approved |keep |run |with |use |set )|\b(?:pilot|budget)\b", before)
@@ -251,16 +251,18 @@ def _match_money(token, facts, role):
 _UNITS = {
     "席位": "seat", "席": "seat", "座席": "seat", "人": "person",
     "用户": "user", "团队": "team", "账户": "account", "工作室": "studio",
-    "月": "month", "年": "year", "周": "week", "天": "day",
+    "季度": "quarter", "季": "quarter", "quarterly": "quarter", "月": "month", "年": "year", "周": "week", "天": "day",
     "mo": "month", "yr": "year", "monthly": "month", "annually": "year", "yearly": "year", "weekly": "week",
 }
 
 
 def _units(text):
-    text = re.sub(r"\b(?:billed|invoiced|paid|charged(?: to (?:your|the) card)?)\s+(?:monthly|annually|yearly|weekly)\b", "", text.casefold())
-    text = re.sub(r"\b(monthly|annually|yearly|weekly)\b", r"per \1", text)
+    text = text.replace("／", "/")
+    text = re.sub(r"https?://\S+", "", text)
+    text = re.sub(r"\b(?:billed|invoiced|paid|charged(?: to (?:your|the) card)?)\s+(?:monthly|quarterly|annually|yearly|weekly)\b", "", text.casefold())
+    text = re.sub(r"\b(monthly|quarterly|annually|yearly|weekly)\b", r"per \1", text)
     text = re.sub(r"\bfor each\b", "each", text)
-    text = re.sub(r"(?:每|/)\s*(?:个|名)?(席位|座席|席|团队|工作室|用户|账户|人|月|年|周|天)",
+    text = re.sub(r"(?:每|/)\s*(?:个|名)?(席位|座席|席|团队|工作室|用户|账户|人|季度|季|月|年|周|天)",
                   lambda m: " per " + _UNITS[m[1]] + " ", text)
     values = re.findall(r"(?:\bper\s+|\beach\s+|/\s*)([a-z][a-z0-9_-]*)", text)
     return sorted(_UNITS.get(v, v) for v in values)
@@ -293,14 +295,16 @@ def _checked_money(text, match, currency):
 
 
 def budget_match(text, budget):
-    """Check each explicit cap independently. None means no comparable budget."""
+    """Check explicit caps against one basis. None means no comparable budget."""
     text = re.sub(r"[*`_]", "", text)
     currency = budget["currency"]
     digits = MINOR_DIGITS.get(currency)
-    periods = {"day", "week", "month", "year"}
     basis = (budget.get("unit") or "").casefold().strip()
-    expected = _units(basis if basis.startswith(("per ", "每")) else "per " + basis)
-    found = False
+    # Project labels such as "paid promotion for the pilot" describe total caps.
+    expected = _units(basis)
+    if " per " in basis or basis in {"day", "week", "month", "quarter", "year"}:
+        expected = _units("per " + basis)
+    cap = None
     for match in MONEY_PATTERN.finditer(text):
         if _money_role(text, match) != "budget":
             continue
@@ -311,10 +315,13 @@ def budget_match(text, budget):
         if minor != minor.to_integral_value() or minor > budget["amount_minor"]:
             return False
         before, after = _clause(text, match)
-        if periods.intersection(_units(before + " " + after)) != periods.intersection(expected):
-            return False
-        found = True
-    return True if found else None
+        # A comma may separate the quoted amount from its billing unit.
+        suffix = re.match(r"[，,]\s*((?:每|per |each )[^，,。.;；\n]+)", text[match.end():], re.I)
+        units = _units(" ".join((before, after, suffix[1] if suffix else "")))
+        if units != expected or (cap is not None and cap != minor):
+            return False  # Conflicting caps need review, even if both are below the limit.
+        cap = minor
+    return True if cap is not None else None
 
 
 def price_match(text, price):
@@ -337,8 +344,8 @@ def price_match(text, price):
         quotes = list(MONEY_PATTERN.finditer(line))
         if not quotes:
             # A cost-estimate CTA may name the agreed period without restating the rate.
-            extra_periods = {"month", "year", "week", "day"}.intersection(_units(line))
-            if extra_periods.difference(_units("per " + unit)):
+            other_units = set(_units(line))
+            if other_units.difference(_units("per " + unit)):
                 return False
         for i, match in enumerate(quotes):
             start = match.start() if i else 0

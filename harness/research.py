@@ -189,7 +189,10 @@ PROSE_PATTERNS = {
     "repository_metric_in_prose": r"\b\d[\d,.]*\s*(?:k|m)?\s*(?:stars?|forks?|stargazers)\b|\d[\d,.]*\s*(?:星标|星級|分叉)",
     "market_size_in_prose": r"(?:market size|\bTAM\b|市场规模)\s*(?:is|of|:|：|为|达)?\s*(?:[$€£¥]|[A-Z]{3}\s*)?\s*\d",
     "adoption_count_in_prose": r"\b\d[\d,.]*\s*(?:k|m|million|billion)?\s*(?:active|paying)\s+(?:users|customers)\b|(?:\d[\d,.]*\s*(?:万|亿)?\s*(?:名|位|个)?\s*(?:活跃用户|付费客户|付费用户))",
-    "percentage_claim_in_prose": r"\b\d+(?:\.\d+)?\s*%\s*(?:of|increase|decrease|growth|conversion|churn|retention)",
+    "percentage_claim_in_prose": (
+        r"\b\d+(?:\.\d+)?\s*%\s*(?:of|increase|decrease|growth|conversion|churn|retention|discount)"
+        r"|(?:\bsave|折扣|优惠|立减)\s*\d+(?:\.\d+)?\s*[%％]"
+    ),
     "cited_research_in_prose": r"\b(?:according to|per the|a \d{4} (?:report|survey|study)|(?:report|survey|study) (?:found|shows?))\b",
     "forecast_in_prose": r"\b(?:forecast|projected to|expected to reach|CAGR)\b",
     "price_in_prose": MONEY_PATTERN,

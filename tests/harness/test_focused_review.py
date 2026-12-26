@@ -77,6 +77,35 @@ class FocusedReview(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertFalse(price_match(text, PRICE))
 
+    def test_followup_cannot_redefine_a_quote_or_add_an_unverified_discount(self):
+        quote = "Our price is 12.99 USD per seat per month.\n"
+        for amendment in ("Actually per user.", "Actually per quarter.", "更正为每季度收费。",
+                          "Optional 15% discount available.", "Save 10% today."):
+            with self.subTest(amendment=amendment):
+                self.assertNotEqual(review(quote + amendment)["status"], "ready_for_internal_review")
+        self.assertTrue(price_match(quote + "Billed annually.", PRICE))
+        self.assertTrue(price_match("USD 12.99 per seat quarterly", dict(PRICE, unit="seat per quarter")))
+
+    def test_explicit_copy_limits_and_distinct_variants(self):
+        for brief, text in [
+            ("给两条标题，每条8字以内", "第一条\n这条标题已经超过八字"),
+            ("Two headlines, at most 3 words each", "One two three four\nTwo"),
+            ("给两条不同的中文标题", "甲乙\n甲乙"),
+        ]:
+            with self.subTest(brief=brief):
+                self.assertEqual(review(text, "copy", brief)["status"], "needs_quality_review")
+        self.assertEqual(review("一二三四五六七八\n二", "copy", "给两条标题，每条8字以内")["quality"]["status"], "pass")
+
+    def test_chinese_audience_in_running_text(self):
+        from harness.quality import assess
+        state = {"decisions": [], "draft_focus": {"sales": "follow-up-email"},
+                 "context": {"values": {"audience": "小型会计团队"}},
+                 "artifacts": [{"kind": "sales-plan", "status": "draft",
+                                "markdown": "主题：导出\n您好！小型会计团队可用此功能。需要演示吗？"}]}
+        self.assertTrue(assess(state)["consistency"][0]["ok"])
+        state["context"]["values"]["audience"] = "餐饮连锁团队"
+        self.assertFalse(assess(state)["consistency"][0]["ok"])
+
     def test_only_check_requested_headline_count(self):
         for brief, text, ok in [
             ("给两条标题，每条最多8字，不加标点", "一条", False),
@@ -92,11 +121,11 @@ class FocusedReview(unittest.TestCase):
     def test_unit_and_period(self):
         for text in ("$12.99 per seat /mo", "$12.99/seat/month", "USD 12.99 per seat per month, billed annually",
                      "$12.99 monthly for each seat", "本产品定价为 12.99 美元，每席每月。",
-                     "12.99 USD per seat monthly"):
+                     "本产品定价为 12.99 USD／席位／月。", "12.99 USD per seat monthly"):
             with self.subTest(text=text):
                 self.assertIs(price_match(text, PRICE), True)
         for text in ("$12.99 EUR per seat per month", "$12.99 per team per month", "12.99 USD/seat/year", "$12.99 per month",
-                     "12.99 USD", "$12.99 per seat per month. Actual rate is per year.",
+                     "12.99 USD", "$12.99 per seat per month. Actual rate is per year.", "12.99 USD／席位／年",
                      "本产品定价为 12.99 美元，每席每年。", "$12.99 per seat per month or $12.99/year",
                      "USD 12.99 per seat per month and EUR 12.99 per seat per month"):
             with self.subTest(text=text):

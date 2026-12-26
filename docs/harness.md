@@ -104,6 +104,8 @@ Codex 草稿的每条外部事实使用 `source_id`、`quote` 和 `text` 描述�
 
 Harness 合并重复项、记录来源时效、冲突和证据缺口。文本规则产生的命中按来源分类：`operator_input`（操作者提供或批准的项目事实、预算与目标）、`external_evidence`（映射到有效来源的断言）、`inference`（有依据但未证实的假设）和 `proposal`（未批准建议）。已确认的预算、目标、样本量、独立条件和观察期不会触发外部引用要求；未匹配到内部事实的竞品价格、市场规模、付费客户数量和成功率阈值仍必须有结构化引用。内部事实只解除引用要求，不会把文本标为 `verified`。模型不能自报 `operator_input` 或审批；被拒的额外字段由 schema 拒绝。外部断言缺少结构化引用时，产物包标记 `incomplete_evidence`；只含操作者事实的文本不再触发该状态。已声明的来源 ID 或片段不匹配时，任务拒绝该结果。纯建议允许 `claims=[]`。已引用来源改动后，受影响的产物会失效。
 
+报价校验会检查跨行出现的计费单位。总预算和按季度、按账户计费的预算须区分，出现相互矛盾的上限时留给人工复核。规则只核对明确识别的金额和单位，无法把散落在文案中的每笔支出自动汇总。审批投放前，请逐项核对合计支出、折扣依据和实际付款周期。
+
 ### 决策契约与跨 Skill 一致性
 
 战略结果现在附带版本化 `contract`。十个约束字段为 `objective`、`primary_metric`、`metric_definition`、`unit`、`target_value`、`comparator`、`sample_size`、`independence_conditions`、`observation_window` 和 `budget_constraints`。每个字段有 `state`：`decided` 携带已确认值，`unknown` 表示战略未确定，`proposed` 表示模型的暂定建议。只有操作者上下文已提供的目标与预算会自动成为 `decided`；其余未知字段保持 `unknown`，不会补造数字。数值字段中 `sample_size` 是整数，`target_value` 允许小数（如 `60.0` 百分比阈值），时间窗使用 `value` 加 `unit`（`days`/`weeks`），预算使用 `amount_minor`、`currency` 和 `unit`。

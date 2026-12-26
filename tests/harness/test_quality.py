@@ -81,6 +81,8 @@ class QualityTests(unittest.TestCase):
             ("Budget $500. Subscription $1000.", True),
             ("Budget: 50000 USD.", False), ("Budget 501 USD.", False),
             ("Budget 50000 EUR.", False), ("Budget: 500 USD. Budget $550.", False),
+            ("Budget: $500 per quarter.", False), ("Budget: $500 per account.", False),
+            ("预算为500美元，每季度一次。", False), ("Budget: $500. Target: 8 leads per week.", True),
             ("Monthly budget: $500.", False), ("Budget: $500 EUR.", False), ("Budget $500 per month.", False),
         ]:
             with self.subTest(text=text):
@@ -91,6 +93,15 @@ class QualityTests(unittest.TestCase):
                 self.assertEqual(finding["ok"], expected)
                 if not expected:
                     self.assertIn("budget_limit", [c["name"] for c in result["items"][-1]["checks"]])
+
+    def test_budget_description_is_not_a_recurring_rate(self):
+        from harness.provenance import budget_match
+        cap = {"amount_minor": 50000, "currency": "USD", "unit": "paid promotion for the proposed pilot"}
+        self.assertTrue(budget_match("Budget: 500 USD", cap))
+        self.assertFalse(budget_match("Budget: 300 USD. Budget: 400 USD.", cap))
+        self.assertTrue(budget_match("Budget: 500 USD per quarter", dict(cap, unit="quarter")))
+        self.assertFalse(budget_match("Budget: 500 USD per month", dict(cap, unit="quarter")))
+        self.assertTrue(budget_match("Budget: $400 per team per quarter", dict(cap, unit="team per quarter")))
 
     def test_budget_precision_and_no_unrelated_currency_credit(self):
         from harness.provenance import budget_match

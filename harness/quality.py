@@ -118,13 +118,21 @@ def _copy_checks(text, brief):
         counts.update(zip(("one", "two", "three", "four", "five"), range(1, 6)))
         token = next(g for g in headline.groups() if g).casefold()
         count = int(token) if token.isdecimal() else counts[token]
-        checks.append({"name": "single_headline" if count == 1 else "headline_count",
-                       "ok": sum(bool(line.strip()) for line in text.splitlines()) == count})
-    limit = re.search(r"(?:at most|max(?:imum)?|no more than|最多|不超过|限)\s*(\d{1,5})\s*(?:characters?|个?字)", brief, re.I)
+        lines = [line.strip().casefold() for line in text.splitlines() if line.strip()]
+        checks.append({"name": "single_headline" if count == 1 else "headline_count", "ok": len(lines) == count})
+        if count > 1 and re.search(r"不同|distinct|different", brief, re.I):
+            checks.append({"name": "distinct_headlines", "ok": len(set(lines)) == len(lines)})
+    limit = re.search(
+        r"(?:at most|max(?:imum)?|no more than|最多|不超过|限)\s*(\d{1,5})\s*(characters?|个?字|words?)"
+        r"|(\d{1,5})\s*个?字以?内", brief, re.I,
+    )
     if limit:
         each = re.search(r"每[条行个]|each|per (?:line|title|headline)", brief, re.I)
         parts = text.splitlines() if each else [text]
-        checks.append({"name": "character_limit", "ok": all(len(p.strip()) <= int(limit[1]) for p in parts)})
+        words = (limit[2] or "").casefold().startswith("word")
+        size = int(limit[1] or limit[3])
+        checks.append({"name": "word_limit" if words else "character_limit",
+                       "ok": all((len(p.split()) if words else len(p.strip())) <= size for p in parts)})
     if re.search(r"no punctuation|without punctuation|不加标点|无标点|不要标点|不带标点", brief, re.I):
         checks.append({"name": "no_punctuation", "ok": not re.search(r"[^\w\s]|_", text)})
     return checks
@@ -183,6 +191,8 @@ def _consistency(state, items):
             if kind not in texts or (kind == "positioning" and content == "copy"):
                 continue
             shared = audience & _tokens(texts[kind])
+            # Chinese prose does not generally separate an audience phrase with spaces.
+            shared.update(t for t in audience if re.search(r"[\u4e00-\u9fff]", t) and t in texts[kind].casefold())
             findings.append(
                 {
                     "check": f"audience_reused_in_{kind}",
