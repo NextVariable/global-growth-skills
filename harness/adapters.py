@@ -2,6 +2,8 @@
 
 from typing import Protocol
 
+from .provenance import format_money
+
 
 class Adapter(Protocol):
     """Host integrations must enforce the request's tool policy out of process.
@@ -24,14 +26,20 @@ class FixtureAdapter:
                 "recommendation": f"Focus on {context['audience']} for {context['goal']}."
             }
         kind = request["artifact_kind"]
-        if kind == "positioning":
+        if request.get("draft_focus") == "follow-up-email":
+            markdown = (
+                f"Subject: Following up on {context['product']}\n\n"
+                f"Would a short walkthrough for {context['audience']} be useful?"
+            )
+        elif kind == "positioning":
             positioning = request.get("decision", {}).get(
                 "recommendation", f"For {context['audience']}: {context['goal']}."
             )
             markdown = f"# {context['product']}\n\n{positioning}"
         elif kind == "pricing":
             price = context["price"]
-            markdown = f"Price: {price['amount_minor']} minor units ({price['currency']}) per {price['unit']}."
+            display = format_money(price["amount_minor"], price["currency"])
+            markdown = f"Price: {display} per {price['unit']}. (Input: {price['amount_minor']} minor units)"
         elif kind == "capabilities":
             markdown = "Supported: " + (
                 ", ".join(context["capabilities"]) or "None declared."

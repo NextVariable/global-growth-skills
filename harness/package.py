@@ -191,6 +191,7 @@ def snapshot(state, receipts):
         "execution": state["execution"],
         "status": status,
         "scope": state["plan"],
+        **({"draft_focus": state["draft_focus"]} if state.get("draft_focus") else {}),
         "context": {
             **state["context"],
             "values": {
@@ -269,7 +270,22 @@ def _note_lines(item):
     return lines
 
 
-def markdown(package):
+def markdown(package, *, concise=False):
+    # Keep decisions, missing work and multi-draft packages in the review format.
+    if (
+        concise and package["status"] != "incomplete"
+        and not package["decision"] and len(package["artifacts"]) == 1
+        and len(package["scope"]) == 1
+    ):
+        body = _text(package["artifacts"][0]["markdown"]).strip()
+        source = {"fixture": "Offline example", "model": "Model draft", "handoff": "Imported draft"}
+        notice = {
+            "incomplete_evidence": "Missing evidence. Check factual claims before use.",
+            "needs_evidence_review": "Check the sources before use.",
+            "needs_quality_review": "Review the flagged quality issues before use.",
+            "ready_for_internal_review": "Review before use.",
+        }.get(package["status"], "Review the full report before use.")
+        return f"> {source[package['execution']]} · {notice} Full report via `--format markdown`.\n\n{body}\n"
     context = package["context"]
     lines = [
         "# GTM Package",
@@ -321,9 +337,15 @@ def markdown(package):
             *_note_lines(decision),
             "",
         ]
+    focus = package.get("draft_focus", {})
     for a in package["artifacts"]:
+        heading = HEADING[a["kind"]]
+        if a["kind"] == "sales-plan" and focus.get("sales") == "follow-up-email":
+            heading = "Follow-up email"
+        elif a["kind"] == "positioning" and focus.get("content"):
+            heading = "Landing page" if focus["content"] == "landing-page" else "Product copy"
         lines += [
-            f"## {HEADING[a['kind']]}",
+            f"## {heading}",
             "",
             f"Draft `{a['id']}` · inputs {a.get('handoff_ids', [])}",
             "",

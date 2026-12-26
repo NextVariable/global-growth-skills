@@ -23,6 +23,8 @@ from harness.contracts import HarnessError  # noqa: E402
 from harness.gateway import Gateway  # noqa: E402
 from harness.orchestrator import Harness  # noqa: E402
 from harness.package import snapshot  # noqa: E402
+from harness.provenance import format_money  # noqa: E402
+from harness.registry import ROLES  # noqa: E402
 
 
 class ReferenceAdapter:
@@ -41,6 +43,7 @@ class ReferenceAdapter:
         goal = values.get("goal", "validate demand")
         price = values.get("price", {"amount_minor": 0, "currency": "USD", "unit": "unit"})
         budget = values.get("budget", {"amount_minor": 0, "currency": "USD"})
+        budget_label = format_money(budget["amount_minor"], budget["currency"])
         caps = "、".join(values.get("capabilities", [])) or "core workflow"
         assumptions = ["Willingness to pay and channel response remain unverified."]
         gaps = []
@@ -48,7 +51,7 @@ class ReferenceAdapter:
             return {
                 "recommendation": (
                     f"Enter {market} with {product} for {audience}. Constraint: budget "
-                    f"{budget['amount_minor']} {budget['currency']}. Assumption: willingness to pay "
+                    f"{budget_label}. Assumption: willingness to pay "
                     f"is unverified. Decision: run a focused pilot before scaling."
                 ),
                 "citations": [],
@@ -62,26 +65,26 @@ class ReferenceAdapter:
                 f"instead of tool sprawl. CTA: start a paid pilot."
             ),
             "pricing": (
-                f"Price {price['currency']} {price['amount_minor'] / 100:.2f} per {price['unit']}. "
+                f"Our price is {format_money(price['amount_minor'], price['currency'])} per {price['unit']}. "
                 f"Assumption: the first 10 {audience} accept this price."
             ),
             "capabilities": f"Supports {caps} in one reviewable workflow.",
             "launch-plan": (
                 f"Channel: {audience} communities and partner newsletters. Owner: growth lead. "
-                f"Metric: 10 qualified {audience} within 30 days. Budget {budget['amount_minor']} "
-                f"{budget['currency']}. Qualified pipe = signups with profile / visitors."
+                f"Metric: 10 qualified {audience} within 30 days. Budget {budget_label}. "
+                "Qualified pipe = signups with profile / visitors."
             ),
             "sales-plan": (
                 f"Discovery with {audience}: confirm current workflow and cost. Activation: first "
                 f"completed review. Retention: renewal at 90 days. 30-day sales window. "
                 f"Activation rate = activated accounts / eligible accounts. Budget "
-                f"{budget['amount_minor']} {budget['currency']}."
+                f"{budget_label}."
             ),
             "experiment-plan": (
                 f"Primary metric for {audience}: activation rate. Denominator: eligible accounts. "
                 f"Guardrail: refund rate under 5%. Decision rule: ship above 20% else stop. "
                 f"14-day window. Activation rate = activated accounts / eligible accounts. Budget "
-                f"{budget['amount_minor']} {budget['currency']}."
+                f"{budget_label}."
             ),
         }[request["artifact_kind"]]
         return {
@@ -113,12 +116,7 @@ def run_case(case, mode, checkouts, model):
                 }
             )
             execution = "model" if mode == "model" else "fixture"
-            stages = (
-                ("strategy", "content", "launch", "sales", "experiments")
-                if mode == "model"
-                else None
-            )
-            harness.start(case["id"], execution, stages=stages)
+            harness.start(case["id"], execution, stages=tuple(ROLES))
             adapter = (
                 CodexAdapter(checkouts=checkouts, model=model)
                 if mode == "model"
@@ -142,6 +140,7 @@ def run_case(case, mode, checkouts, model):
                 "id": case["id"],
                 "vertical": case["vertical"],
                 "status": package["status"],
+                "stages": [task["stage"] for task in package["tasks"]],
                 "completion": round(
                     sum(task["status"] == "succeeded" for task in package["tasks"])
                     / len(package["tasks"]),
@@ -177,7 +176,7 @@ def main(argv=None):
             raise SystemExit("--checkouts is required for real model evaluation")
         checkouts = {
             stage: Path(args.checkouts) / stage
-            for stage in ("strategy", "content", "launch", "sales", "experiments")
+            for stage in ROLES
         }
         missing = [str(path) for path in checkouts.values() if not path.is_dir()]
         if missing:
@@ -198,6 +197,7 @@ def main(argv=None):
                         "id": case["id"],
                         "vertical": case["vertical"],
                         "status": "error",
+                        "stages": [],
                         "completion": 0.0,
                         "quality": {"status": "fail", "score": 0, "items": []},
                         "failures": [{"stage": "case", "error": f"{type(exc).__name__}: {exc}"}],
@@ -254,7 +254,10 @@ def main(argv=None):
     }
     Path(args.report).write_text(json.dumps(report, indent=2, ensure_ascii=True), encoding="utf-8")
     print(json.dumps(report["summary"], indent=2))
-    return 0
+    return int(any(
+        row["failures"] or row["completion"] < 1 or row["stages"] != list(ROLES)
+        for row in results
+    ))
 
 
 if __name__ == "__main__":

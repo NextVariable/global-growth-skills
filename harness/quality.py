@@ -3,6 +3,14 @@
 from collections import Counter
 import re
 
+from .provenance import budget_match, format_money, price_match
+
+AUDIENCE = r"(?:team|founder|developer|buyer|customer|audience|workers?|professionals?|consumers?|households?|团队|开发者|客户|用户)"
+CALL_TO_ACTION = (
+    r"\b(?:CTA|call to action|sign up|start|book|register|download|try|"
+    r"request (?:\w+ )?(?:access|sample|demo|quote))\b|预约|注册|开始|试用|申请|下载|索取"
+)
+
 CHECKS = {
     "strategy": {
         "market_or_icp": r"(?:ICP|segment|audience|market|customer|buyer|teams?|founders?|users?|workers?|professionals?|consumers?|households?|B2B|B2C|SaaS|市场|细分|客户)",
@@ -11,11 +19,16 @@ CHECKS = {
     },
     "positioning": {
         "value_proposition": r"(?:value|benefit|why|outcome|价值|收益|为什么)",
-        "audience": r"(?:team|founder|developer|buyer|customer|audience|workers?|professionals?|consumers?|households?|团队|开发者|客户|用户)",
-        "call_to_action": r"(?:CTA|call to action|sign up|start|book|register|download|预约|注册|开始|试用)",
+        "audience": AUDIENCE,
+        "call_to_action": CALL_TO_ACTION,
+    },
+    "landing-page": {
+        "headline": r"(?m)^#{1,2}\s+\S+",
+        "audience": AUDIENCE,
+        "call_to_action": CALL_TO_ACTION,
     },
     "pricing": {
-        "price": r"(?:price|pricing|USD|EUR|GBP|CNY|\\$|€|£|¥|价格|定价)",
+        "price": r"(?:price|pricing|USD|EUR|GBP|CNY|\$|€|£|¥|价格|定价)",
     },
     "capabilities": {
         "capabilities": r"(?:support|capabilit|feature|workflow|支持|能力|功能)",
@@ -24,6 +37,10 @@ CHECKS = {
         "channel": r"(?:channel|community|channel|渠道|社区)",
         "owner": r"(?:owner|responsible|operator|负责|负责人)",
         "measurement": r"(?:metric|measure|track|observe|KPI|指标|衡量|观察)",
+    },
+    "follow-up-email": {
+        "subject": r"(?:subject|主题|主旨)\s*[:：]",
+        "next_step": r"(?:[?？]|reply|schedule|book|回复|预约)",
     },
     "sales": {
         "discovery": r"(?:discovery|qualif|need|需求|资格|访谈)",
@@ -54,11 +71,16 @@ def _category(kind):
     return KIND_CATEGORY.get(kind, kind)
 
 
-def _checks(kind, text):
+def _checks(kind, text, audience=""):
     rules = CHECKS.get(_category(kind), {})
     found = []
     for name, pattern in rules.items():
-        found.append({"name": name, "ok": bool(re.search(pattern, text, re.I))})
+        ok = bool(re.search(pattern, text, re.I))
+        if name == "audience" and not ok and audience.strip():
+            # Specific professions may have no generic audience keyword.
+            phrase = re.escape(audience.strip()).removesuffix("s")
+            ok = bool(phrase and re.search(r"(?<![a-z])" + phrase + r"s?(?![a-z])", text, re.I))
+        found.append({"name": name, "ok": ok})
     return found
 
 
@@ -83,15 +105,41 @@ def _metrics(kind, text):
     return checks
 
 
-def _item(kind, text, item):
-    checks = _checks(kind, text) + _metrics(kind, text)
+def _copy_checks(text, brief):
+    """Only enforce explicit surface constraints. Meaning still needs review."""
+    checks = [{"name": "nonempty_copy", "ok": bool(text.strip())}]
+    headline = re.search(
+        r"\b(a|one|single|two|three|four|five|\d{1,3}) (?:chinese |english )?(?:headline|title)s?\b"
+        r"|([一二两三四五六七八九十]|\d{1,3})[个条行](?:不同的?)?(?:中文|英文)?标题|(单行)标题", brief, re.I,
+    )
+    if headline and not re.search(r"\b(?:and|plus|with)\b.*(?:sentence|body|subtitle|subhead|description|cta)|副标题|正文|说明句", brief, re.I):
+        counts = {"a": 1, "single": 1, "单行": 1, "两": 2}
+        counts.update(zip("一二三四五六七八九十", range(1, 11)))
+        counts.update(zip(("one", "two", "three", "four", "five"), range(1, 6)))
+        token = next(g for g in headline.groups() if g).casefold()
+        count = int(token) if token.isdecimal() else counts[token]
+        checks.append({"name": "single_headline" if count == 1 else "headline_count",
+                       "ok": sum(bool(line.strip()) for line in text.splitlines()) == count})
+    limit = re.search(r"(?:at most|max(?:imum)?|no more than|最多|不超过|限)\s*(\d{1,5})\s*(?:characters?|个?字)", brief, re.I)
+    if limit:
+        each = re.search(r"每[条行个]|each|per (?:line|title|headline)", brief, re.I)
+        parts = text.splitlines() if each else [text]
+        checks.append({"name": "character_limit", "ok": all(len(p.strip()) <= int(limit[1]) for p in parts)})
+    if re.search(r"no punctuation|without punctuation|不加标点|无标点|不要标点|不带标点", brief, re.I):
+        checks.append({"name": "no_punctuation", "ok": not re.search(r"[^\w\s]|_", text)})
+    return checks
+
+
+def _item(kind, text, item, *, rubric=None, brief="", audience=""):
+    checks = _copy_checks(text, brief) if rubric == "copy" else (
+        _checks(rubric or kind, text, audience) + _metrics(rubric or kind, text)
+    )
     assumptions = item.get("assumptions") or []
-    checks.append(
-        {
+    if not rubric:
+        checks.append({
             "name": "assumptions_separated",
             "ok": bool(assumptions) or bool(re.search(ASSUMPTION_LABEL, text, re.I)),
-        }
-    )
+        })
     audit = item.get("evidence_audit") or {}
     evidence_status = audit.get("status", "not_applicable")
     checks.append(
@@ -104,7 +152,7 @@ def _item(kind, text, item):
     score = round(100 * passed / len(checks)) if checks else 100
     status = (
         "fail"
-        if score < 60 or evidence_status in EXTERNAL_BLOCKING
+        if score < 60 or evidence_status in EXTERNAL_BLOCKING or (rubric == "copy" and passed < len(checks))
         else "warn"
         if score < 85 or evidence_status in EVIDENCE_REVIEW
         else "pass"
@@ -129,9 +177,10 @@ def _consistency(state, items):
     texts = {item["kind"]: item.get("text", "") for item in items}
     findings = []
     audience = _tokens(values.get("audience", ""))
+    content = state.get("draft_focus", {}).get("content")
     if audience:
         for kind in ("positioning", "launch-plan", "sales-plan", "experiment-plan"):
-            if kind not in texts:
+            if kind not in texts or (kind == "positioning" and content == "copy"):
                 continue
             shared = audience & _tokens(texts[kind])
             findings.append(
@@ -141,30 +190,42 @@ def _consistency(state, items):
                     "detail": ", ".join(sorted(shared))[:200] or "no shared audience term",
                 }
             )
+    email = state.get("draft_focus", {}).get("sales") == "follow-up-email"
     price = values.get("price")
     if price:
-        amount = str(price["amount_minor"])
-        for kind in ("pricing", "sales-plan", "experiment-plan"):
-            if kind in texts:
-                findings.append(
-                    {
-                        "check": f"price_consistent_in_{kind}",
-                        "ok": amount in texts[kind] or price["currency"] in texts[kind],
-                        "detail": f"{amount} {price['currency']}",
-                    }
+        amount = format_money(price["amount_minor"], price["currency"])
+        for kind, text in texts.items():
+            if kind not in {"pricing", "positioning", "sales-plan", "experiment-plan"}:
+                continue
+            if kind != "pricing" and not (
+                (kind == "positioning" and content) or (kind == "sales-plan" and email)
+            ):
+                # Multi-purpose plans also mention budgets and competitor prices.
+                # Check explicit product price lines, not unrelated USD amounts.
+                text = "\n".join(
+                    line for line in text.splitlines()
+                    if re.search(r"\bour (?:price|pricing|subscription)\b|本产品(?:价格|定价|订阅)", line, re.I)
                 )
+            match = price_match(text, price)
+            if match is not None or kind == "pricing":
+                findings.append({
+                    "check": f"price_consistent_in_{kind}",
+                    "ok": match is True,
+                    "detail": " ".join(filter(None, (amount, price.get("unit")))),
+                })
     budget = values.get("budget")
     if budget:
-        amount = str(budget["amount_minor"])
+        amount = format_money(budget["amount_minor"], budget["currency"])
         for kind in ("launch-plan", "sales-plan", "experiment-plan"):
             if kind in texts:
-                findings.append(
-                    {
-                        "check": f"budget_respected_in_{kind}",
-                        "ok": amount in texts[kind] or budget["currency"] in texts[kind],
-                        "detail": f"{amount} {budget['currency']}",
-                    }
-                )
+                if kind == "sales-plan" and email:
+                    continue
+                match = budget_match(texts[kind], budget)
+                findings.append({
+                    "check": f"budget_respected_in_{kind}" if match is not None else f"budget_missing_in_{kind}",
+                    "ok": match is True,
+                    "detail": amount,
+                })
     return findings
 
 
@@ -181,12 +242,35 @@ def assess(state):
     for artifact in state["artifacts"]:
         if artifact["status"] == "draft":
             records.append((artifact["kind"], artifact.get("markdown", ""), artifact))
-    items = [_item(kind, text, item) for kind, text, item in records]
+    focus = state.get("draft_focus", {})
+    rubrics = {}
+    if focus.get("sales") == "follow-up-email":
+        rubrics["sales-plan"] = "follow-up-email"
+    if focus.get("content") in {"landing-page", "copy"}:
+        rubrics["positioning"] = focus["content"]
+    if focus.get("content") == "pricing-page":
+        rubrics["pricing"] = "pricing"
+    values = state["context"]["values"]
+    items = [
+        _item(kind, text, item, rubric=rubrics.get(kind),
+              brief=values.get("goal", ""), audience=values.get("audience") or "")
+        for kind, text, item in records
+    ]
     for item, (kind, text, _) in zip(items, records):
         item["text"] = text
     consistency = _consistency(state, items)
+    failures = {c["check"] for c in consistency if not c["ok"]}
     for item in items:
         item.pop("text", None)
+        issues = []
+        if f"price_consistent_in_{item['kind']}" in failures:
+            issues.append("price_and_unit")
+        if f"budget_respected_in_{item['kind']}" in failures:
+            issues.append("budget_limit")
+        if issues:
+            item["checks"].extend({"name": name, "ok": False} for name in issues)
+            item["score"] = round(100 * sum(c["ok"] for c in item["checks"]) / len(item["checks"]))
+            item["status"] = "fail"
     statuses = Counter(item["status"] for item in items)
     overall = (
         "fail"

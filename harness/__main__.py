@@ -100,7 +100,10 @@ def main():
     audit.add_argument("run_id")
     export = commands.add_parser("export")
     export.add_argument("run_id")
-    export.add_argument("--format", choices=("json", "markdown"), default="markdown")
+    export.add_argument(
+        "--format", choices=("json", "markdown"),
+        help="request a full JSON or Markdown report; a completed single draft is concise by default",
+    )
     for name in ("start", "step", "resume", "status", "handoff"):
         command = commands.add_parser(name)
         command.add_argument("run_id")
@@ -206,8 +209,8 @@ def main():
                 result = gateway.receipts()
         elif args.command == "export":
             result = snapshot(harness.status(args.run_id), Gateway(harness).receipts())
-            if args.format == "markdown":
-                print(markdown(result), end="")
+            if args.format != "json":
+                print(markdown(result, concise=args.format is None), end="")
                 return 0
         elif args.command == "audit":
             package = snapshot(harness.status(args.run_id), Gateway(harness).receipts())

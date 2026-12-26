@@ -205,7 +205,7 @@ def _money_role(text, match):
     if (
         re.search(r"(?:试点|本轮|本项目|推广)?(?:总|现金|投放|推广)?预算\s*(?:为|是|上限为|[:：=])?\s*$", before)
         or re.search(r"(?:^|\b(?:our|the|this|approved|pilot|total|cash|trial|promotion) )"
-                     r"(?:(?:our|the|this|approved|pilot|total|cash|trial|promotion|project) ){0,4}budget\s*(?:(?:is|of|at)\b|[:=])?\s*$", before)
+                     r"(?:(?:our|the|this|approved|pilot|total|cash|trial|promotion|project|monthly|weekly|yearly) ){0,4}budget\s*(?:(?:is|of|at)\b|[:=])?\s*$", before)
         or (
             re.search(r"^\s*(?:(?:cash|total|pilot|promotion)\s+)*budget\b", after)
             and re.search(r"^(?:a |the |our |approved |keep |run |with |use |set )|\b(?:pilot|budget)\b", before)
@@ -245,6 +245,107 @@ def _match_money(token, facts, role):
         ):
             return fact
     return None
+
+
+# Price matching is conservative. A separate invoice cadence is not a rate.
+_UNITS = {
+    "席位": "seat", "席": "seat", "座席": "seat", "人": "person",
+    "用户": "user", "团队": "team", "账户": "account", "工作室": "studio",
+    "月": "month", "年": "year", "周": "week", "天": "day",
+    "mo": "month", "yr": "year", "monthly": "month", "annually": "year", "yearly": "year", "weekly": "week",
+}
+
+
+def _units(text):
+    text = re.sub(r"\b(?:billed|invoiced|paid|charged(?: to (?:your|the) card)?)\s+(?:monthly|annually|yearly|weekly)\b", "", text.casefold())
+    text = re.sub(r"\b(monthly|annually|yearly|weekly)\b", r"per \1", text)
+    text = re.sub(r"\bfor each\b", "each", text)
+    text = re.sub(r"(?:每|/)\s*(?:个|名)?(席位|座席|席|团队|工作室|用户|账户|人|月|年|周|天)",
+                  lambda m: " per " + _UNITS[m[1]] + " ", text)
+    values = re.findall(r"(?:\bper\s+|\beach\s+|/\s*)([a-z][a-z0-9_-]*)", text)
+    return sorted(_UNITS.get(v, v) for v in values)
+
+
+def _matches_unit(line, unit):
+    unit = " ".join(unit.casefold().split())
+    if not unit:
+        return True
+    # Support custom units without equating "API call" and "API key".
+    if " " in unit and " per " not in unit and not unit.startswith("per "):
+        return bool(re.search(r"(?:\bper\s+|/)\s*" + re.escape(unit) + r"(?!\w)", line, re.I))
+    expected = _units(unit if unit.startswith(("每", "per ")) else "per " + unit)
+    return bool(expected) and _units(line) == expected
+
+
+def _checked_money(text, match, currency):
+    """Reject ambiguous signs, scales and currency labels before comparing amounts."""
+    before, after = text[:match.start()], text[match.end():]
+    if "\n" in match[0] or re.search(r"[-−]\s*$", before):
+        return None
+    if re.match(r"\s*(?:[kmb]|thousand|million|billion)\b|\s*[千万亿]", after, re.I):
+        return None
+    prefix = re.search(rf"\b({CODES})[ \t]*$", before, re.I)
+    suffix = re.match(rf"[ \t]*({CODES})(?![a-z])", after, re.I)
+    for label in (prefix, suffix):
+        if label and CURRENCY_ALIASES.get(label[1].casefold(), label[1].upper()) != currency:
+            return None
+    return _money_token(match)
+
+
+def budget_match(text, budget):
+    """Check each explicit cap independently. None means no comparable budget."""
+    text = re.sub(r"[*`_]", "", text)
+    currency = budget["currency"]
+    digits = MINOR_DIGITS.get(currency)
+    periods = {"day", "week", "month", "year"}
+    basis = (budget.get("unit") or "").casefold().strip()
+    expected = _units(basis if basis.startswith(("per ", "每")) else "per " + basis)
+    found = False
+    for match in MONEY_PATTERN.finditer(text):
+        if _money_role(text, match) != "budget":
+            continue
+        token = _checked_money(text, match, currency)
+        if not token or digits is None or currency not in token[1]:
+            return False
+        minor = token[0].scaleb(digits)
+        if minor != minor.to_integral_value() or minor > budget["amount_minor"]:
+            return False
+        before, after = _clause(text, match)
+        if periods.intersection(_units(before + " " + after)) != periods.intersection(expected):
+            return False
+        found = True
+    return True if found else None
+
+
+def price_match(text, price):
+    """None means no recognized price. False requires correction or manual review."""
+    text = re.sub(r"[*`_]", "", text)
+    matches = list(MONEY_PATTERN.finditer(text))
+    if not matches:
+        return None
+    expected = _money_fact("price", price)
+    if not expected:
+        return False
+    for m in matches:
+        if not _match_money(_checked_money(text, m, expected["currency"]), [expected], "price"):
+            return False
+    unit = price.get("unit")
+    if not unit:
+        return True
+    # Require a complete basis for every quote, not a unit found elsewhere in the draft.
+    for line in text.splitlines():
+        quotes = list(MONEY_PATTERN.finditer(line))
+        if not quotes:
+            # A cost-estimate CTA may name the agreed period without restating the rate.
+            extra_periods = {"month", "year", "week", "day"}.intersection(_units(line))
+            if extra_periods.difference(_units("per " + unit)):
+                return False
+        for i, match in enumerate(quotes):
+            start = match.start() if i else 0
+            end = quotes[i + 1].start() if i + 1 < len(quotes) else len(line)
+            if not _matches_unit(line[start:end], unit):
+                return False
+    return True
 
 
 def _match_percent(match, facts):
@@ -288,7 +389,30 @@ def _number_token(fact, text):
     return None
 
 
-def classify(text, flags, facts):
+def _own_price_card(text, context):
+    """Recognize a standalone own-price line only in a scoped single-product card."""
+    product, price = context.get("product"), context.get("price")
+    if not product or not price or EXTERNAL_SUBJECT.search(text):
+        return False
+    lines = text.strip().splitlines()
+    if not lines or not re.fullmatch(r"#{1,2}\s+" + re.escape(product) + r"(?: pricing| 定价)?", lines[0], re.I):
+        return False
+    if any(line.startswith("#") or line.rstrip().endswith((":", "：")) for line in lines[1:]):
+        return False
+    matches = list(MONEY_PATTERN.finditer(text))
+    if len(matches) != 1 or not price.get("unit"):
+        return False
+    line = next((line.strip() for line in lines if MONEY_PATTERN.search(line)), "")
+    match = MONEY_PATTERN.match(line)
+    if not match or not price_match(line, price):
+        return False
+    # Only canonical rate lines qualify. Other statements need explicit attribution.
+    basis = re.escape(price["unit"].strip())
+    currency = re.escape(price["currency"])
+    return bool(re.fullmatch(rf"(?:\s+{currency})?\s+per\s+{basis}\.?", line[match.end():], re.I))
+
+
+def classify(text, flags, facts, *, price_card=None):
     """Split prose flags into explained operator inputs and external facts."""
     text = re.sub(r"[*`_]", "", text or "")
     operator = []
@@ -316,10 +440,11 @@ def classify(text, flags, facts):
             if not found:
                 external_flags.add(flag)
                 continue
+            own_card = price_card and _own_price_card(text, price_card)
             for match in found:
                 token = _money_token(match)
-                fact = _match_money(token, facts, _money_role(text, match))
-                if fact:
+                fact = _match_money(token, facts, "price" if own_card else _money_role(text, match))
+                if fact and _checked_money(text, match, fact["currency"]):
                     explain(fact, match.group(0), flag)
                 else:
                     token_text = _normalize(match.group(0))
@@ -340,7 +465,7 @@ def classify(text, flags, facts):
                 before, after = _clause(text, match)
                 fact = None
                 if not EXTERNAL_SUBJECT.search(before + " " + after) and re.search(
-                    r"approved.{0,35}(?:target|threshold|gate)|已批准.{0,20}(?:门槛|目标)",
+                    r"^(?:(?:our|the) )?approved\s+(?:[a-z-]+\s+){0,3}(?:target|threshold|gate)(?: is| of|:)?\s*$|^已批准.{0,20}(?:门槛|目标)(?:为|是|：)?\s*$",
                     before,
                 ):
                     fact = _match_percent(match, facts)

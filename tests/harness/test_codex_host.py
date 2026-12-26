@@ -70,6 +70,63 @@ class CodexHostTests(unittest.TestCase):
             Draft202012Validator.check_schema(schema)
             visit(schema)
 
+    def test_focused_prompt_requests_only_one_draft(self):
+        self.request.update(stage="content", artifact_kind="positioning", draft_focus="landing-page")
+        prompt, *_ = handoff(self.checkout, self.request)
+        self.assertIn("only the requested landing-page", prompt)
+        self.assertNotIn("Positioning includes", prompt)
+
+    def test_pricing_action_does_not_repeat_the_rate(self):
+        self.request.update(stage="content", artifact_kind="pricing", draft_focus="pricing-page",
+                            context={"price": {"currency": "USD", "amount_minor": 1299,
+                                               "unit": "seat per month"}})
+        prompt, *_ = handoff(self.checkout, self.request)
+        self.assertIn("Our price is 12.99 USD per seat per month", prompt)
+        self.assertIn("do not repeat the amount", prompt)
+
+    def test_draft_price_is_normalized_only_when_supplied(self):
+        self.request.update(stage="content", artifact_kind="positioning", draft_focus="landing-page", context={})
+        prompt, *_ = handoff(self.checkout, self.request)
+        self.assertIn("Omit pricing", prompt)
+        for code, value in (("USD", "12.34"), ("JPY", "1234"), ("KWD", "1.234")):
+            self.request["context"]["price"] = {"currency": code, "amount_minor": 1234, "unit": "team per month"}
+            prompt, *_ = handoff(self.checkout, self.request)
+            self.assertIn(f"Our price is {value} {code}", prompt)
+            self.assertNotIn("Omit pricing", prompt)
+
+    def test_scoped_prompt_loads_only_relevant_pinned_references(self):
+        root = self.checkout / "skills/example/references"
+        root.mkdir()
+        (root / "pages-and-comparisons.md").write_text("页面", encoding="utf-8")
+        (root / "search-content.md").write_text("SEO", encoding="utf-8")
+        (root / "discovery-and-motion.md").write_text("Sales guide", encoding="utf-8")
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.checkout), *args], text=True)
+
+        git("add", "skills/example/references")
+        git("-c", "commit.gpgsign=false", "commit", "-qm", "references")
+        self.request["skill"]["revision"] = git("rev-parse", "HEAD").strip()
+        self.request.update(stage="content", artifact_kind="positioning", draft_focus="landing-page")
+        prompt, _, _, selection = handoff(self.checkout, self.request)
+        self.assertIn("页面", prompt)
+        self.assertNotIn("SEO", prompt)
+        self.assertEqual(selection["included_bytes"], len("Original pins页面".encode()))
+        self.assertEqual(len(selection["omitted"]), 2)
+        _, _, _, limited = handoff(self.checkout, self.request, budget=len("Original pins页面"))
+        self.assertEqual(limited["included"], ["SKILL.md"])
+        self.request.update(stage="sales", artifact_kind="sales-plan", draft_focus="follow-up-email")
+        prompt, _, _, _ = handoff(self.checkout, self.request)
+        self.assertNotIn("Sales guide", prompt)
+        self.request.update(stage="content", artifact_kind="positioning", draft_focus="copy")
+        _, _, _, copy_docs = handoff(self.checkout, self.request)
+        self.assertEqual(copy_docs["included"], ["SKILL.md"])
+        self.assertIn("one short email", prompt)
+        self.assertIn("specific use case for the stated audience", prompt)
+        self.assertIn("Never invent past contact", prompt)
+        self.assertNotIn("页面", prompt)
+        self.assertNotIn("retention.", prompt)
+
     def test_reads_pinned_blob_over_worktree(self):
         prompt, schema, digest, selection = handoff(self.checkout, self.request)
         self.assertIn("Original pins", prompt)
@@ -118,6 +175,8 @@ class CodexHostTests(unittest.TestCase):
     def test_receipt_and_host_invocation_are_read_only(self):
         def host(args, **options):
             self.assertEqual(args[args.index("--sandbox") + 1], "read-only")
+            self.assertIn("project_doc_max_bytes=0", args)
+            self.assertIn("shell_snapshot", args)
             self.assertIn("mcp_servers={}", args)
             self.assertIn("shell_tool", args)
             self.assertIn('approval_policy="never"', args)

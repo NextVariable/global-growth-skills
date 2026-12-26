@@ -1,6 +1,7 @@
 import importlib.util
 import json
 from pathlib import Path
+from unittest.mock import patch
 import tempfile
 import unittest
 
@@ -26,6 +27,9 @@ class EvaluateRc3Tests(unittest.TestCase):
 
         self.assertEqual(data["modes"], ["fixture", "reference"])
         self.assertEqual(len(data["cases"]), 8)
+        for row in data["cases"]:
+            self.assertEqual(row["stages"], ["strategy", "content", "launch", "sales", "experiments"])
+            self.assertEqual(row["completion"], 1.0)
         self.assertTrue(all(item["evidence_class"] == "deterministic_fixture" for item in data["cases"]))
         self.assertTrue(all(item["business_outcome"] == "not_measured" for item in data["cases"]))
         self.assertEqual(data["summary"]["error_cases"], 0)
@@ -36,6 +40,31 @@ class EvaluateRc3Tests(unittest.TestCase):
             data["summary"]["quality_by_mode"]["fixture"],
             data["summary"]["quality_by_mode"]["reference"],
         )
+
+    def test_errors_produce_a_report_and_a_failing_exit_code(self):
+        module = load_module()
+        with tempfile.TemporaryDirectory() as tmp, patch.object(module, "run_case", side_effect=RuntimeError("broken")):
+            report = Path(tmp) / "error.json"
+            self.assertNotEqual(module.main(["--report", str(report)]), 0)
+            self.assertEqual(json.loads(report.read_text())["summary"]["error_cases"], 4)
+
+    def test_shortened_plan_cannot_claim_success(self):
+        module = load_module()
+        result = {"failures": [], "stages": ["strategy", "content"], "status": "completed",
+                  "completion": 1, "quality": {"score": 100}}
+        with tempfile.TemporaryDirectory() as tmp, patch.object(module, "run_case", return_value=result):
+            self.assertNotEqual(module.main(["--report", str(Path(tmp) / "short.json")]), 0)
+
+    def test_reference_converts_minor_units_for_each_currency(self):
+        adapter = load_module().ReferenceAdapter()
+        for minor, code, expected in [(200000, "USD", "2000 USD"), (8000, "JPY", "8000 JPY"),
+                                      (1100, "KWD", "1.1 KWD")]:
+            money = dict(amount_minor=minor, currency=code, unit="team")
+            for stage, kind in (("strategy", None), ("content", "pricing"), ("launch", "launch-plan"),
+                                ("sales", "sales-plan"), ("experiments", "experiment-plan")):
+                result = adapter.execute({"stage": stage, "artifact_kind": kind,
+                                          "context": {"budget": money, "price": money}})
+                self.assertIn(expected, result.get("recommendation") or result["markdown"])
 
     def test_model_mode_requires_model_name(self):
         module = load_module()

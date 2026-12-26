@@ -1,16 +1,16 @@
 {
-  "recorded_at_utc": "2026-10-28T13:23:37.424646+00:00",
-  "source": "five final public pinned revisions via default Git installer",
+  "recorded_at_utc": "2026-12-26T11:45:11.634372+00:00",
+  "source": "Five remote candidate revisions via default Git installer",
   "destination": "fresh temporary directory",
   "skills": [
     {
       "skill": "global-gtm-strategy-skill",
-      "revision": "b9a3f9d46e68e6959211ac5ebccb4a5bd35ead12",
+      "revision": "5071b40c319174235262a68622951c845d91960e",
       "files": 22,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "243ff0b3db079267b15d7ff1bdebb4ed387b7f2a5eb630d10d026a296144e75d",
+        "SKILL.md": "1c1398f014e59a37b83900fd76cdabe404e52db31b54dadfabf2e26d9debd652",
         "agents/openai.yaml": "41ac89a49093f118df6e7cf3f579e7cb18c81a048040a83ce845a3104576ae5e",
         "references/alternatives.md": "31c9ff8d721a5fa1d283cafe6b5c5f0301cb8195914a2a94011679f4117664e2",
         "references/attribution.md": "25514b844a433916fab9c3ee17857bb4d7a87772b585eee6a0d296f2f9a47dfb",
@@ -35,12 +35,12 @@
     },
     {
       "skill": "global-growth-content",
-      "revision": "d3d8aa367ace0e9ff27ce7a8a21e3ebd5e28140e",
+      "revision": "7cbb1c9a7e29c6f6e44f0edc0a4de75c12aa7217",
       "files": 12,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "7665a6dfe7fb840d4234a1d6c5bc234317f38be3ebea3ce892a8bfb4bed4b827",
+        "SKILL.md": "cd09313f02945a8af300fad43c319dc266982b791f146c520967e8e3ce92dd31",
         "agents/openai.yaml": "bacd037690edbda863ffad278272ccd36eca3e33ae9747cc5b929ae3d7da5e72",
         "references/adaptation.md": "0779c123dce3cfdd6b0a5c0b615516472078cd735a9fe8722b1793117eb10326",
         "references/attribution.md": "7c9efd12acb90ebcc49c26f1e65bab064f6f430ff05642645cab9be64ab91e9d",
@@ -55,12 +55,12 @@
     },
     {
       "skill": "global-launch-acquisition",
-      "revision": "a5bfa7c3d5a64b61bcb17491ad96a9b34269b96e",
+      "revision": "c477ff13dfb4757058028f7b2a86013405b24a34",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "e96070f98863412d4c99d5b2f36324bf33da64e63fb0f7fdf51f208c5abe03e7",
+        "SKILL.md": "f3c931305dc4b44ddda28152a7e122fed8f3a626cb2e09e7851200f9f7c78950",
         "agents/openai.yaml": "ad4bec7184357c15dd1cc744da65d906d52b4a04ec4141521d400673ecaa5ea9",
         "references/discovery-and-ecosystems.md": "b90daf9983408a7ab823ca7c5a3bdfc1c674c0c40c39d7a38c20a936bf018930",
         "references/execution-and-recovery.md": "c37629f4afb7f4487384fbea0aa92e9b121ee5bb6b42656e5a97372f96ea080c",
@@ -72,12 +72,12 @@
     },
     {
       "skill": "global-sales-retention",
-      "revision": "7c201004d3aba3896808660e56ba4a74b64322b6",
+      "revision": "aedc7c80326bf61cd5d8d37973167414e6f11a9d",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "cfbcf3e3d44d7bbd84053371f1e9c2db946e2c104e19b0449d642faab020e2fa",
+        "SKILL.md": "d7abf00f071909d48f6a7bdbe98f8fe869a6998f37061839f9acd28dab677922",
         "agents/openai.yaml": "598b124ffd420268ecb57c81347fde6b9db1b681c0a55726c5c5820e91c794bd",
         "references/activation-and-conversion.md": "3814a508bba15254428eb9cf8747d5197941ef1bc329b54aeb669d10939a003a",
         "references/deal-and-delivery.md": "6b355a86793f38ba2a94c221448f491ba39a7d99e1b5d01232a97f676fc391d2",
@@ -89,12 +89,12 @@
     },
     {
       "skill": "global-growth-experiments",
-      "revision": "fb1060e4ff5c80dcfb00b2c68099a511b1e5eed4",
+      "revision": "604538115b808dfaaae706c8d322cc8dbe7a2de6",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "285dd2f34e2d1e752cc0511b1b540384bd672cf38d2b4549cea890e9c85de904",
+        "SKILL.md": "8c12ad645574eaee344a20a329816cac8e4df583ce8180721265bef71b7ce9eb",
         "agents/openai.yaml": "74550c69fcb828e8cbd38eda806a23d2a6eb7a876a9eeac38fc979711bb5e8de",
         "references/execution.md": "92293cf1107f559aea24c93e3b0679a167e0f0469dc1683618e8c512da2b8c9e",
         "references/experiment-design.md": "e42cd8e4b446bf423eaec4f2e79135ca5c77cb771c9f0aac037e5b63e28875f4",
@@ -106,5 +106,5 @@
     }
   ],
   "repeat_install_refused": true,
-  "limits": "Install and format verification; not real acquisition or customer-effect validation."
+  "limits": "Installation and local candidate parity. No live business outcomes tested."
 }

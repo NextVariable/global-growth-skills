@@ -47,6 +47,38 @@ class ProductTests(unittest.TestCase):
         self.addCleanup(self.h.close)
         self.h.initialize(deepcopy(PROJECT))
 
+    def test_simple_export_shows_the_draft_and_preserves_full_audit(self):
+        self.h.start("page", goal="只写落地页，不做定价页")
+        state = self.h.step("page", FixtureAdapter())
+        package = snapshot(state, [])
+        self.assertEqual(package["draft_focus"], {"content": "landing-page"})
+        package["artifacts"][0]["markdown"] = "<script>draft</script> ![remote](https://example.org)"
+        package["status"] = "incomplete_evidence"
+        compact = markdown(package, concise=True)
+        self.assertIn("Offline example", compact)
+        self.assertIn("Missing evidence", compact)
+        self.assertNotIn("incomplete_evidence", compact)
+        self.assertIn("incomplete_evidence", markdown(package))
+        self.assertIn("&lt;script&gt;", compact)
+        self.assertNotIn("![remote]", compact)
+        self.assertNotIn("Quality scorecard", compact)
+        self.assertNotIn("Evidence and decision log", compact)
+        self.assertIn("Quality scorecard", markdown(package))
+        self.assertTrue(package["claim_audit"])
+
+    def test_incomplete_and_full_runs_keep_the_review_report(self):
+        self.h.start("blocked", goal="只写落地页")
+        pending = snapshot(self.h.status("blocked"), [])
+        self.assertIn("incomplete", markdown(pending, concise=True))
+        self.assertEqual(markdown(pending, concise=True), markdown(pending))
+        self.h.start("bundle", stages=["content"])
+        bundle = snapshot(self.h.step("bundle", FixtureAdapter()), [])
+        self.assertEqual(markdown(bundle, concise=True), markdown(bundle))
+        self.h.start("strategic", goal="市场研究和落地页")
+        self.h.step("strategic", FixtureAdapter())
+        decision = snapshot(self.h.step("strategic", FixtureAdapter()), [])
+        self.assertIn("Decision contract", markdown(decision, concise=True))
+
     def test_public_search_returns_only_typed_observation(self):
         paths = []
 

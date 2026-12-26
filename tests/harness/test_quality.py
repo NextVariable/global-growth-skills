@@ -37,7 +37,7 @@ def strong_state():
             {
                 "id": "dec-1",
                 "recommendation": (
-                    f"Enter the {audience} market with the Pro plan. Constraints: $50000 budget. "
+                    f"Enter the {audience} market with the Pro plan. Constraints: $500 budget. "
                     "Assumption: demand is unverified. Decision: validate before scaling."
                 ),
             }
@@ -52,19 +52,19 @@ def strong_state():
             artifact(
                 "launch-plan",
                 f"Channel: {audience} communities. Owner: growth lead. "
-                f"Metric: 20 qualified teams. Budget 50000 USD. "
+                f"Metric: 20 qualified teams. Budget 500 USD. "
                 "Qualified teams = signups with profile / visitors.",
             ),
             artifact(
                 "sales-plan",
                 f"Discovery for {audience}. Activation: first review. Retention: renewal. "
-                "Budget USD 50000. 30-day window. Activation rate = activated / eligible.",
+                "Budget USD 500. 30-day window. Activation rate = activated / eligible.",
             ),
             artifact(
                 "experiment-plan",
                 f"Primary metric for {audience}: activation rate. Denominator: eligible teams. "
                 "Guardrail: refund rate under 5%. Decision rule: ship above 20% else stop. "
-                "14 days. Activation rate = activated teams / eligible teams. Budget USD 50000.",
+                "14 days. Activation rate = activated teams / eligible teams. Budget USD 500.",
             ),
         ],
         "tasks": [{"status": "succeeded"}],
@@ -74,6 +74,80 @@ def strong_state():
 
 
 class QualityTests(unittest.TestCase):
+    def test_amount_minor_is_a_cap_not_a_currency_substring(self):
+        state = strong_state()
+        for text, expected in [
+            ("Budget: 500 USD.", True), ("预算为480美元。", True),
+            ("Budget $500. Subscription $1000.", True),
+            ("Budget: 50000 USD.", False), ("Budget 501 USD.", False),
+            ("Budget 50000 EUR.", False), ("Budget: 500 USD. Budget $550.", False),
+            ("Monthly budget: $500.", False), ("Budget: $500 EUR.", False), ("Budget $500 per month.", False),
+        ]:
+            with self.subTest(text=text):
+                state["context"]["values"]["budget"]["unit"] = "total pilot budget"
+                state["artifacts"] = [artifact("launch-plan", text)]
+                result = assess(state)
+                finding = next(c for c in result["consistency"] if c["check"] == "budget_respected_in_launch-plan")
+                self.assertEqual(finding["ok"], expected)
+                if not expected:
+                    self.assertIn("budget_limit", [c["name"] for c in result["items"][-1]["checks"]])
+
+    def test_budget_precision_and_no_unrelated_currency_credit(self):
+        from harness.provenance import budget_match
+        for value, code, valid, excess in [
+            (0, "USD", "Budget: 0 USD", "Budget: 0.01 USD"),
+            (850, "JPY", "Budget: 850 JPY", "Budget: 851 JPY"),
+            (1250, "KWD", "Budget: 1.250 KWD", "Budget: 1.251 KWD"),
+        ]:
+            budget = dict(amount_minor=value, currency=code, unit="total")
+            self.assertTrue(budget_match(valid, budget))
+            self.assertFalse(budget_match(excess, budget))
+            self.assertIsNone(budget_match("A product price of 10 USD.", budget))
+
+    def test_focused_price_consistency_requires_the_correct_amount_and_currency(self):
+        state = strong_state()
+        state["draft_focus"] = {"content": "pricing-page"}
+        for text, valid in [("USD 49", True), ("49 USD", True), ("$49", True), ("49 EUR", False),
+                            ("USD 99", False), ("USD 49 or USD 35", False), ("USD", False)]:
+            with self.subTest(text=text):
+                state["artifacts"] = [artifact("pricing", text)]
+                checks = assess(state)["consistency"]
+                self.assertEqual(checks[0]["ok"], valid)
+
+    def test_landing_page_checks_the_page_instead_of_strategy_keywords(self):
+        state = strong_state()
+        state["draft_focus"] = {"content": "landing-page"}
+        state["artifacts"][0]["markdown"] = "# Export logs\n\nFor indie developers. Request trial access."
+        item = next(i for i in assess(state)["items"] if i["kind"] == "positioning")
+        self.assertTrue(all(c["ok"] for c in item["checks"]))
+        state["artifacts"][0]["markdown"] = "For indie developers."
+        item = next(i for i in assess(state)["items"] if i["kind"] == "positioning")
+        self.assertEqual({c["name"] for c in item["checks"] if not c["ok"]}, {"headline", "call_to_action"})
+
+    def test_specific_audience_is_not_an_action(self):
+        state = strong_state()
+        state["draft_focus"] = {"content": "landing-page"}
+        state["context"]["values"]["audience"] = "two-person bookkeeping firms"
+        state["artifacts"] = [artifact("positioning", "# Review together\nFor your two-person bookkeeping firm.")]
+        for action, expected in [("", False), ("Request a sample CSV", True), ("Book a demo", True)]:
+            state["artifacts"][0]["markdown"] = "# Review together\nFor your two-person bookkeeping firm. " + action
+            item = next(i for i in assess(state)["items"] if i["kind"] == "positioning")
+            checks = {c["name"]: c["ok"] for c in item["checks"]}
+            self.assertTrue(checks["audience"])
+            self.assertEqual(checks["call_to_action"], expected)
+
+    def test_email_rubric_does_not_demand_an_entire_sales_plan(self):
+        state = strong_state()
+        state["draft_focus"] = {"sales": "follow-up-email"}
+        message = next(a for a in state["artifacts"] if a["kind"] == "sales-plan")
+        message["markdown"] = "Subject: Trial feedback\n\nWould a walkthrough help your team?"
+        result = assess(state)
+        email = next(item for item in result["items"] if item["kind"] == "sales-plan")
+        checks = {item["name"]: item["ok"] for item in email["checks"]}
+        self.assertTrue(checks["subject"] and checks["next_step"])
+        self.assertIn("evidence_gate", checks)
+        self.assertTrue({"metric_formula", "activation", "retention"}.isdisjoint(checks))
+
     def test_strong_package_passes_structural_checks(self):
         quality = assess(strong_state())
         self.assertEqual(quality["status"], "pass", quality)

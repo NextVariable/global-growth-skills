@@ -2,6 +2,11 @@
 
 **Current status:** [V1.0.0 is stable](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0). V1.1 real-model acceptance ended in FAIL and PR #3 remains Draft / Blocked. Active development is frozen. See the [maintenance record](docs/maintenance.md).
 
+## Unreleased
+
+- 对明确的短目标按稿件和阶段执行，识别排除项，恢复运行时保留原范围。单份稿件按需选择参考文件。
+- 单阶段只有一份已完成草稿时，默认导出简版。需要原完整报告可用 `export RUN --format markdown` 或 `--format json`。证据检查和审批规则保留。
+
 ## 1.0.0
 
 - 将已验收 RC3（HEAD `251a52f`）整理为 V1.0 发布候选，不新增运行时功能。

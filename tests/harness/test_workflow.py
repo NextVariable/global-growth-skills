@@ -73,6 +73,114 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(state["plan"], ["experiments"])
         self.assertEqual([a["kind"] for a in state["artifacts"]], ["experiment-plan"])
 
+    def test_page_scope_survives_restart_and_never_fans_out(self):
+        self.h.start("page", goal="只写落地页")
+        with closing(Harness(self.path)) as other:
+            other.start("page", goal="landing page only")
+            state = other.step("page", FixtureAdapter())
+            self.assertEqual([a["kind"] for a in state["artifacts"]], ["positioning"])
+            self.assertEqual(state["history"][-1]["data"]["calls"], 1)
+            self.assertEqual(state["plan"], ["content"])
+            self.assertEqual(state["draft_focus"], {"content": "landing-page"})
+            self.assertEqual(other.step("page", FixtureAdapter()), state)
+            with self.assertRaisesRegex(HarnessError, "different plan"):
+                other.start("page", stages=["content"])
+            with self.assertRaisesRegex(HarnessError, "different plan"):
+                other.start("page", goal="只做定价页文案")
+            other.update({"price": {**PROJECT["values"]["price"], "amount_minor": 3400}})
+            changed = other.step("page", FixtureAdapter())
+            self.assertEqual([a["status"] for a in changed["artifacts"]], ["stale", "draft"])
+            self.assertEqual(changed["history"][-1]["data"]["calls"], 1)
+
+    def test_copy_does_not_require_price_or_capabilities(self):
+        with closing(Harness(self.path.parent / "simple.sqlite")) as other:
+            values = {k: PROJECT["values"][k] for k in ("product", "audience", "goal")}
+            other.initialize({**PROJECT, "values": values})
+            other.start("copy", goal="只写文案")
+            state = other.step("copy", FixtureAdapter())
+            self.assertEqual(state["tasks"][0]["status"], "succeeded")
+            self.assertEqual([a["kind"] for a in state["artifacts"]], ["positioning"])
+            other.start("price", goal="只做定价页文案，不做渠道")
+            self.assertEqual(other.step("price", FixtureAdapter())["tasks"][0]["status"], "blocked")
+            other.update({"price": PROJECT["values"]["price"]})
+            self.assertEqual(other.status("copy")["tasks"][0]["status"], "queued")
+            price = other.step("price", FixtureAdapter())
+            self.assertEqual([a["kind"] for a in price["artifacts"]], ["pricing"])
+
+    def test_targeted_handoff_has_one_task_and_carries_supplied_facts(self):
+        self.h.start("single", "handoff", goal="landing copy")
+        requests = self.h._claim("single", "handoff", False, False, preview=True)[2]
+        self.assertEqual(len(requests), 1)
+        self.assertEqual(requests[0]["draft_focus"], "landing-page")
+        self.assertEqual(requests[0]["context"]["price"], PROJECT["values"]["price"])
+        self.assertEqual(requests[0]["context"]["capabilities"], PROJECT["values"]["capabilities"])
+
+    def test_explicit_content_stage_keeps_complete_package(self):
+        self.h.start("complete", stages=["content"])
+        state = self.h.step("complete", FixtureAdapter())
+        self.assertEqual(state["history"][-1]["data"]["calls"], 3)
+        self.assertEqual({a["kind"] for a in state["artifacts"]}, {"positioning", "pricing", "capabilities"})
+
+    def test_excluded_sibling_does_not_cancel_requested_draft(self):
+        for run, goal, kind in [
+            ("onlypage", "只写落地页，不做定价页", "positioning"),
+            ("onlyprice", "只做定价页，不要落地页文案", "pricing"),
+            ("english", "landing page only, no pricing page", "positioning"),
+            ("aliases", "只写落地页和落地页文案", "positioning"),
+        ]:
+            self.h.start(run, goal=goal)
+            state = self.h.step(run, FixtureAdapter())
+            self.assertEqual([a["kind"] for a in state["artifacts"]], [kind])
+            self.assertEqual(state["history"][-1]["data"]["calls"], 1)
+
+    def test_explicit_conflict_never_creates_a_broader_run(self):
+        for goal in ("只写落地页，不做落地页文案", "不做内容，只写落地页",
+                     "内容，不做定价页", "只做定价页，不要做定价页", "不要销售，只写跟进邮件"):
+            with self.subTest(goal=goal), self.assertRaises(HarnessError):
+                self.h.start("conflict", goal=goal)
+        self.assertIsNone(self.h.db.execute("SELECT id FROM runs WHERE id='conflict'").fetchone())
+
+    def test_named_drafts_survive_combined_plan_and_restart(self):
+        self.h.start("pair", goal="渠道和落地页")
+        with closing(Harness(self.path)) as other:
+            page = other.step("pair", FixtureAdapter())
+            self.assertEqual(page["plan"], ["content", "launch"])
+            done = other.step("pair", FixtureAdapter())
+            self.assertEqual([a["kind"] for a in done["artifacts"]], ["positioning", "launch-plan"])
+            self.assertEqual(done["artifacts"][1]["handoff_ids"], [done["artifacts"][0]["id"]])
+            self.assertEqual(sum(event["data"].get("calls", 0) for event in done["history"]), 2)
+            other.update({"price": {**PROJECT["values"]["price"], "amount_minor": 4300}})
+            self.assertEqual([a["status"] for a in other.status("pair")["artifacts"]], ["stale", "stale"])
+
+    def test_order_and_approval_survive_scoped_strategy(self):
+        self.h.start("choice", goal="落地页和市场研究")
+        state = self.h.step("choice", FixtureAdapter())
+        self.assertEqual(state["plan"], ["strategy", "content"])
+        self.assertEqual(len(state["decisions"]), 1)
+        state = self.h.step("choice", FixtureAdapter())
+        self.assertEqual(len(state["artifacts"]), 1)
+        self.assertEqual(state["artifacts"][0]["decision_id"], state["active_decision_id"])
+
+    def test_email_only_requires_basic_product_context(self):
+        with closing(Harness(self.path.parent / "mail.sqlite")) as other:
+            values = {k: PROJECT["values"][k] for k in ("product", "audience", "goal")}
+            other.initialize({**PROJECT, "values": values})
+            other.start("mail", goal="只写一封销售跟进邮件")
+            state = other.step("mail", FixtureAdapter())
+            self.assertEqual(state["tasks"][0]["status"], "succeeded")
+            self.assertEqual(state["history"][-1]["data"]["calls"], 1)
+            self.assertIn("Subject:", state["artifacts"][0]["markdown"])
+            other.update({"capabilities": ["new feature"]})
+            self.assertEqual(other.status("mail")["tasks"][0]["status"], "queued")
+            other.start("sales", stages=["sales"])
+            self.assertEqual(other.step("sales", FixtureAdapter())["tasks"][0]["status"], "blocked")
+
+    def test_pricing_page_receives_actual_product_even_without_other_drafts(self):
+        self.h.start("pricepage", "handoff", goal="只写定价页")
+        req, = self.h._claim("pricepage", "handoff", False, False, preview=True)[2]
+        self.assertEqual(req["context"]["product"], PROJECT["values"]["product"])
+        self.assertEqual(req["context"]["price"], PROJECT["values"]["price"])
+
     def test_migrates_v1_and_preserves_saved_checkpoint(self):
         old = self.path.parent / "old.sqlite"
         with closing(sqlite3.connect(old)) as db, db:

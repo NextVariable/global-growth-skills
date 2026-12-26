@@ -171,6 +171,16 @@ class ProvenanceClassificationTests(unittest.TestCase):
                 wrong = audit(f"Approved budget is {minor + 1} {currency}.", context={"budget": budget})
                 self.assertTrue(wrong["missing_claims"])
 
+    def test_own_product_price_does_not_exempt_other_prices(self):
+        context = {"price": {"amount_minor": 2000, "currency": "USD", "unit": "team per month"}}
+        for text in ("Our price is 20 USD per team per month.", "本产品定价为 20 USD，每团队每月。"):
+            result = audit(text, context=context)
+            self.assertFalse(result["missing_claims"], text)
+            self.assertNotEqual(result["status"], "verified")
+        for text in ("Our price is 25 USD.", "Our price is 20 GBP.", "Competitors charge 20 USD.",
+                     "Our price is 20 USD. The competitor also charges 20 USD."):
+            self.assertTrue(audit(text, context=context)["missing_claims"], text)
+
     def test_same_amount_cannot_substitute_for_source_or_field(self):
         facts = {"budget": copy.deepcopy(BUDGET_ZERO)}
         for text in (

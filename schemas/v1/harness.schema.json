@@ -852,6 +852,9 @@
             }
           }
         },
+        "draft_focus": {
+          "enum": ["landing-page", "pricing-page", "copy", "follow-up-email"]
+        },
         "artifact_kind": {
           "enum": [
             "positioning",

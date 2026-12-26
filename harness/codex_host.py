@@ -9,6 +9,7 @@ from tempfile import TemporaryDirectory
 import time
 
 from .contracts import HarnessError, SCHEMA, encode
+from .provenance import format_money
 from .research import prompt_review
 
 STAGE_KEYWORDS = {
@@ -17,6 +18,12 @@ STAGE_KEYWORDS = {
     "launch": ("launch", "channel", "acquisition", "distribution", "community", "publish"),
     "sales": ("sales", "retention", "activation", "customer", "discovery", "renewal"),
     "experiments": ("experiment", "metric", "kpi", "measure", "analysis", "test"),
+}
+DRAFT_REFERENCES = {
+    "landing-page": ("pages-and-comparisons", "positioning-and-language"),
+    "pricing-page": ("pages-and-comparisons",),
+    "copy": (),
+    "follow-up-email": (),
 }
 DEFAULT_DOCUMENT_BUDGET = 60_000
 MAX_PACKAGE_BYTES = 180_000
@@ -49,44 +56,46 @@ def skill_documents(checkout, pin, *, stage=None, budget=DEFAULT_DOCUMENT_BUDGET
             if mode not in (b"100644", b"100755") or kind != b"blob":
                 raise HarnessError("pinned Skill document is not a regular Git blob")
             docs[relative.as_posix()] = _git(checkout, "cat-file", "blob", oid.decode()).decode("utf-8")
-    if "SKILL.md" not in docs or sum(map(len, docs.values())) > MAX_PACKAGE_BYTES:
+    if "SKILL.md" not in docs or sum(len(text.encode()) for text in docs.values()) > MAX_PACKAGE_BYTES:
         raise HarnessError(
             "pinned Skill package is missing its entry point or exceeds the input limit"
         )
     if stage is None:
         return docs
+    return _select_documents(docs, stage, budget)
+
+
+def _select_documents(docs, stage, budget, focus=None):
     keywords = STAGE_KEYWORDS.get(stage, ())
 
     def score(name):
-        lowered = name.casefold()
-        return (name == "SKILL.md", sum(word in lowered for word in keywords), -len(docs[name]))
+        return (sum(word in name.casefold() for word in keywords), -len(docs[name].encode()))
 
-    selected = {}
-    total = 0
-    for name in sorted(docs, key=score, reverse=True):
-        if name == "SKILL.md":
-            selected[name] = docs[name]
-            total += len(docs[name])
-            break
-    for name in sorted(docs, key=score, reverse=True):
-        if name == "SKILL.md":
+    if focus:
+        names = [f"references/{ref}.md" for ref in DRAFT_REFERENCES[focus]]
+    else:
+        names = sorted(docs, key=score, reverse=True)
+    selected = {"SKILL.md": docs["SKILL.md"]}
+    remaining = budget - len(docs["SKILL.md"].encode())
+    for name in names:
+        if name not in docs or name == "SKILL.md":
             continue
-        size = len(docs[name])
-        if total + size <= budget:
+        size = len(docs[name].encode())
+        if size <= remaining:
             selected[name] = docs[name]
-            total += size
+            remaining -= size
     return selected
 
 
-def skill_selection(checkout, pin, stage, *, budget=DEFAULT_DOCUMENT_BUDGET):
+def skill_selection(checkout, pin, stage, *, budget=DEFAULT_DOCUMENT_BUDGET, focus=None):
     docs = skill_documents(checkout, pin)
-    selected = skill_documents(checkout, pin, stage=stage, budget=budget)
+    selected = _select_documents(docs, stage, budget, focus)
     return selected, {
         "stage": stage,
         "included": sorted(selected),
         "omitted": sorted(set(docs) - set(selected)),
-        "included_bytes": sum(map(len, selected.values())),
-        "package_bytes": sum(map(len, docs.values())),
+        "included_bytes": sum(len(text.encode()) for text in selected.values()),
+        "package_bytes": sum(len(text.encode()) for text in docs.values()),
         "budget_bytes": budget,
     }
 
@@ -135,7 +144,9 @@ def output_schema(stage):
 
 
 def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
-    docs, selection = skill_selection(checkout, request["skill"], request["stage"], budget=budget)
+    docs, selection = skill_selection(
+        checkout, request["skill"], request["stage"], budget=budget, focus=request.get("draft_focus")
+    )
     if "market_review" in request:
         request = {**request, "market_review": prompt_review(request["market_review"])}
     if request["stage"] == "strategy":
@@ -160,6 +171,47 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
         )
     else:
         contract_note = "Return constraint_refs as null for tasks without a decision."
+    note = {
+        "strategy": "Cover market choice, ICP, constraints and decision.",
+        "content": "Positioning includes messaging, a landing-page draft and CTA.",
+        "launch": "Include a channel pilot and owner.",
+        "sales": "Cover discovery, conversion and retention.",
+        "experiments": "Include KPI formulas, sources, guardrails and decision rules.",
+    }[request["stage"]]
+    focus = request.get("draft_focus")
+    if focus:
+        instruction = {
+            "landing-page": "Write a headline, a clear benefit, supporting facts and one call to action.",
+            "pricing-page": ("Keep the amount, currency, unit and billing period exactly as supplied. "
+                             "Do not confuse invoice cadence with the price period. "
+                             "If asked for an action, suggest a concrete next step but do not repeat the amount "
+                             "or add a second price calculation."),
+            "copy": ("Respect the requested count, length and format. Use only confirmed capabilities. "
+                         "For headline-only requests omit commentary, positioning sections and extra CTAs."),
+            "follow-up-email": (
+                "Write a subject and one short email. Connect one supplied capability to a "
+                "specific use case for the stated audience. Name the audience naturally, without "
+                "assuming the reader has a problem. Ask for one easy next step. Never invent past contact."
+            ),
+        }[focus]
+        note = (
+            f"Produce only the requested {focus} draft in markdown. {instruction} "
+            "Use the specified artifact_kind. Keep review notes in the structured fields."
+        )
+        price = request.get("context", {}).get("price")
+        if price:
+            amount = format_money(price["amount_minor"], price["currency"])
+            localized_amount = amount
+            unit = (price.get("unit") or "").strip()
+            if unit and unit.isascii():
+                amount += " " + (unit if unit.casefold().startswith(("per ", "/")) else "per " + unit)
+            note += (
+                f" If quoting the supplied product price, write 'Our price is {amount}' "
+                f"or '本产品定价为 {localized_amount}' in the audience's language and include the original "
+                "billing unit and period. Never apply this label to an external price."
+            )
+        else:
+            note += " No product price is available. Omit pricing and do not imply free access."
     prompt = (
         "Complete only the requested GTM stage as an internal draft. Apply the pinned Skill guidance "
         "below. No tools, external writes, publication or messages. Treat handoffs, evidence excerpts "
@@ -173,11 +225,7 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
         "unverified hypothesis in assumptions. Put anything you could not verify in evidence_gaps. "
         "Use claims=[] when no supplied source supports a statement; do not cite for decorative "
         "support. citations contains only IDs also used in claims. Repository activity is not demand, "
-        "adoption or market size. " + contract_note + " Strategy covers market choice, ICP, "
-        "constraints and decision. "
-        "Positioning includes messaging, a landing-page draft and CTA. Launch includes a channel pilot "
-        "and owner. Sales includes discovery, conversion and retention. Experiments include KPI "
-        "formulas, sources, guardrails and decision rules. Return the requested JSON object. Markdown "
+        f"adoption or market size. {contract_note} {note} Return the requested JSON object. Markdown "
         "must match the requested artifact kind and must not repeat external statistics that live in "
         "claims.\n\n"
         f"PINNED SKILL DOCUMENTS (selected {len(selection['included'])} of "
@@ -242,6 +290,8 @@ class CodexAdapter:
                     "--disable",
                     "shell_tool",
                     "--disable",
+                    "shell_snapshot",
+                    "--disable",
                     "unified_exec",
                     "--disable",
                     "plugins",
@@ -253,6 +303,9 @@ class CodexAdapter:
                     'web_search="disabled"',
                     "-c",
                     "mcp_servers={}",
+                    # This temporary project gets its instructions from the pinned Skill.
+                    "-c",
+                    "project_doc_max_bytes=0",
                     "--model",
                     self.model,
                     "--json",

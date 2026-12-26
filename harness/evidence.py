@@ -144,6 +144,7 @@ def audit_evidence(
     contract=None,
     assumptions=(),
     proposals=(),
+    pricing_page=False,
 ):
     """Combine exact claim validation with visible prose and source risk."""
     market = market or {"citation_ids": [], "sources": [], "contradictions": [], "status": "needs_review"}
@@ -153,7 +154,7 @@ def audit_evidence(
     )
     prose_flags = prose_review(text)
     facts = provenance.internal_facts(context, contract)
-    classified = provenance.classify(text, prose_flags, facts)
+    classified = provenance.classify(text, prose_flags, facts, price_card=context if pricing_page else None)
     external_flags = classified["external_flags"]
     eligible = list(market["citation_ids"])
     contradictions = sorted(market.get("contradictions") or [])
