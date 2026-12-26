@@ -41,63 +41,60 @@ def _git(checkout, *args):
 
 
 def skill_documents(checkout, pin, *, stage=None, budget=DEFAULT_DOCUMENT_BUDGET):
+    return skill_selection(checkout, pin, stage, budget=budget)[0]
+
+
+def skill_selection(checkout, pin, stage, *, budget=DEFAULT_DOCUMENT_BUDGET, focus=None):
+    # Bound the entire pinned package before loading any document bodies.
     revision, root = pin["revision"], pin["path"]
-    paths = _git(checkout, "ls-tree", "-rz", "--full-tree", revision, "--", root).split(b"\0")
-    docs = {}
-    for entry in paths:
+    entries = _git(checkout, "ls-tree", "-rzl", "--full-tree", revision, "--", root)
+    sizes, objects = {}, {}
+    for entry in entries.split(b"\0"):
         if not entry:
             continue
         meta, name = entry.split(b"\t", 1)
-        mode, kind, oid = meta.split()
-        relative = PurePosixPath(name.decode()).relative_to(root)
-        if relative == PurePosixPath("SKILL.md") or (
-            relative.parts[0] in {"references", "templates"} and relative.suffix == ".md"
+        mode, kind, oid, size = meta.split()
+        path = PurePosixPath(name.decode()).relative_to(root)
+        if path == PurePosixPath("SKILL.md") or (
+            path.parts[0] in {"references", "templates"} and path.suffix == ".md"
         ):
-            if mode not in (b"100644", b"100755") or kind != b"blob":
+            if mode not in (b"100644", b"100755") or kind != b"blob" or not size.isdigit():
                 raise HarnessError("pinned Skill document is not a regular Git blob")
-            docs[relative.as_posix()] = _git(checkout, "cat-file", "blob", oid.decode()).decode("utf-8")
-    if "SKILL.md" not in docs or sum(len(text.encode()) for text in docs.values()) > MAX_PACKAGE_BYTES:
-        raise HarnessError(
-            "pinned Skill package is missing its entry point or exceeds the input limit"
-        )
-    if stage is None:
-        return docs
-    return _select_documents(docs, stage, budget)
+            sizes[path.as_posix()] = int(size)
+            objects[path.as_posix()] = oid.decode()
+    total = sum(sizes.values())
+    if "SKILL.md" not in sizes or total > MAX_PACKAGE_BYTES:
+        raise HarnessError("pinned Skill package is missing its entry point or exceeds the input limit")
+
+    names = list(sizes) if stage is None else _select_documents(sizes, stage, budget, focus)
+    selected = {name: _git(checkout, "cat-file", "blob", objects[name]).decode("utf-8") for name in names}
+    return selected, {
+        "stage": stage,
+        "included": sorted(names),
+        "omitted": sorted(set(sizes) - set(names)),
+        "included_bytes": sum(sizes[name] for name in names),
+        "package_bytes": total,
+        "budget_bytes": budget,
+    }
 
 
-def _select_documents(docs, stage, budget, focus=None):
+def _select_documents(sizes, stage, budget, focus):
     keywords = STAGE_KEYWORDS.get(stage, ())
 
     def score(name):
-        return (sum(word in name.casefold() for word in keywords), -len(docs[name].encode()))
+        return (sum(word in name.casefold() for word in keywords), -sizes[name])
 
     if focus:
         names = [f"references/{ref}.md" for ref in DRAFT_REFERENCES[focus]]
     else:
-        names = sorted(docs, key=score, reverse=True)
-    selected = {"SKILL.md": docs["SKILL.md"]}
-    remaining = budget - len(docs["SKILL.md"].encode())
+        names = sorted(sizes, key=score, reverse=True)
+    selected = ["SKILL.md"]
+    remaining = budget - sizes["SKILL.md"]
     for name in names:
-        if name not in docs or name == "SKILL.md":
-            continue
-        size = len(docs[name].encode())
-        if size <= remaining:
-            selected[name] = docs[name]
-            remaining -= size
+        if name != "SKILL.md" and name in sizes and sizes[name] <= remaining:
+            selected.append(name)
+            remaining -= sizes[name]
     return selected
-
-
-def skill_selection(checkout, pin, stage, *, budget=DEFAULT_DOCUMENT_BUDGET, focus=None):
-    docs = skill_documents(checkout, pin)
-    selected = _select_documents(docs, stage, budget, focus)
-    return selected, {
-        "stage": stage,
-        "included": sorted(selected),
-        "omitted": sorted(set(docs) - set(selected)),
-        "included_bytes": sum(len(text.encode()) for text in selected.values()),
-        "package_bytes": sum(len(text.encode()) for text in docs.values()),
-        "budget_bytes": budget,
-    }
 
 
 def _strict_shape(spec):

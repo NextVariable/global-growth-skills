@@ -1,14 +1,13 @@
 """A planned workflow with durable checkpoints and per-draft invalidation."""
 
 import json
-import re
 
 from . import decision as decision_contract
 from .contracts import HarnessError, digest, encode, validate
 from .evidence import audit_evidence
 from .registry import ROLES, skill_registry
 from .research import dependencies_changed, review, source_dependencies
-from .planning import DEFAULT, FOCUS_KIND, HANDOFF_KINDS, OUTPUTS, PARENTS, run_plan
+from .planning import DEFAULT, FOCUS_KIND, HANDOFF_KINDS, OUTPUTS, PARENTS, omit_price, run_plan
 from .store import Store
 
 STRATEGY_FIELDS = ("product", "audience", "goal")
@@ -27,10 +26,7 @@ DRAFT_FIELDS = {
 
 def _draft_fields(focus, goal):
     # Drop the dependency at creation, not by searching the finished copy.
-    if focus == "copy" and re.search(
-        r"\b(?:no|omit|without(?: any mention of)?|do not (?:include|mention)) (?:the )?pric(?:e|es|ing)\b"
-        r"|不(?:要)?(?:提及?|含|写|展示|标注)(?:任何)?(?:价格|报价|定价|费用)", goal, re.I,
-    ):
+    if omit_price(focus, goal):
         return DRAFT_CONTEXT - {"price"}
     return DRAFT_CONTEXT
 
@@ -157,7 +153,7 @@ class Harness(Store):
                     else {f for kind in self._kinds(run_id, stage) for f in DRAFT_FIELDS[kind]}
                 )
                 if focus := self._focus(run_id, stage):
-                    fields.update(_draft_fields(focus, goal))
+                    fields = _draft_fields(focus, goal)
                 # A new upstream fact can invalidate downstream work even when
                 # that fact was absent from the previous handoff.
                 upstream_changed = run_id in affected_runs and stage != "strategy"
@@ -503,6 +499,11 @@ class Harness(Store):
                         if upstream in current:
                             row = current[upstream]
                             artifact = json.loads(row["data"])
+                            # Do not reintroduce a rate via an upstream pricing draft.
+                            if focus and "price" not in fields and any(
+                                ref["field"] == "price" for ref in artifact["dependencies"]
+                            ):
+                                continue
                             fields.update(
                                 ref["field"]
                                 for ref in artifact["dependencies"]

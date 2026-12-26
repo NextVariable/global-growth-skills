@@ -164,6 +164,65 @@ class FocusedReview(unittest.TestCase):
             finally:
                 host.close()
 
+    def test_explicit_no_quote_omits_rates_from_other_drafts_and_updates(self):
+        for goal, brief in (("landing page", "Landing page without pricing."),
+                            ("follow-up email", "Do not mention prices. Offer a demo."),
+                            ("follow-up email", "写一封跟进邮件，不提价格。"),
+                            ("follow-up email", "Do not mention prices in this email."),
+                            ("follow-up email", "Do not mention prices or claim a prior meeting."),
+                            ("follow-up email", "写一封邮件，不要带价格。")):
+            with self.subTest(goal=goal, brief=brief), TemporaryDirectory() as root:
+                host = Harness(Path(root) / "omit.sqlite")
+                try:
+                    host.initialize({"project_id": "desk", "schema_version": 1, "values": {
+                        "product": "Desk", "audience": "support teams", "price": PRICE,
+                        "goal": brief, "capabilities": ["mark tickets"],
+                    }})
+                    host.start("draft", "handoff", goal=goal)
+                    request, = host._claim("draft", "handoff", False, False, preview=True)[2]
+                    self.assertNotIn("price", request["context"])
+                    self.assertNotIn("price", {ref["field"] for ref in request["evidence"]})
+                    host.step("draft", Draft("Subject: Desk\nSupport teams can mark tickets. Book a demo?"))
+                    self.assertFalse(host.update({"price": dict(PRICE, amount_minor=1799)})["stale_artifact_ids"])
+                    self.assertEqual(host.status("draft")["tasks"][0]["status"], "succeeded")
+                    self.assertTrue(host.update({"goal": "Mention our price."})["stale_artifact_ids"])
+                    updated, = host._claim("draft", "handoff", False, False, preview=True)[2]
+                    self.assertEqual(updated["context"]["price"]["amount_minor"], 1799)
+                finally:
+                    host.close()
+
+    def test_no_price_increase_is_not_a_request_to_hide_prices(self):
+        result = review("Our price is 12.99 USD per seat per month.", "copy",
+                        "Write one headline with our price. No price increases.")
+        self.assertEqual(result["status"], "ready_for_internal_review")
+
+    def test_unrequested_price_is_flagged_even_if_rate_is_correct(self):
+        result = review("Our price is 12.99 USD per seat per month.", "follow-up email",
+                        "Do not mention the price.")
+        self.assertIn("omit_price", {c["name"] for c in result["quality"]["items"][0]["checks"] if not c["ok"]})
+
+    def test_exact_length_is_not_an_upper_bound(self):
+        brief = "给两条不同的中文按钮文案，每行一条，每条恰好六个汉字。"
+        for text, ok in (("查看工单详情\n浏览工单列表", True),
+                         ("查看工单\n浏览工单列表", False),
+                         ("查看工单详情\n浏览工单列表页", False),
+                         ("查看工单详情\n浏览A单列表", False)):
+            with self.subTest(text=text):
+                self.assertEqual(review(text, "copy", brief)["status"] == "ready_for_internal_review", ok)
+
+    def test_total_length_applies_to_an_email_without_treating_the_subject_as_the_whole_email(self):
+        body = "Subject: Demo\n\nSupport managers can mark tickets manually. Book a demo?"
+        self.assertEqual(len(body.split()), 11)
+        for brief, ok in (("Write an email under 11 words in total.", False),
+                          ("Write an email under 12 words.", True),
+                          ("Use 11 words or fewer.", True),
+                          ("Use 10 words or fewer.", False),
+                          ("只写邮件，最多10个英文单词。", False),
+                          ("Write an email with a subject under 5 words.", True)):
+            with self.subTest(brief=brief):
+                package = review(body, "follow-up email", brief)
+                self.assertEqual(package["status"] == "ready_for_internal_review", ok)
+
     def test_unit_and_period(self):
         for text in ("$12.99 per seat /mo", "$12.99/seat/month", "USD 12.99 per seat per month, billed annually",
                      "$12.99 monthly for each seat", "本产品定价为 12.99 美元，每席每月。",

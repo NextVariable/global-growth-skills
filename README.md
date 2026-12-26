@@ -1,6 +1,6 @@
 # Global Growth Skills & GTM Harness
 
-An open-source, domain-specific Agent Harness for Global Go-to-Market Research and Planning.
+Five standalone Skills for go-to-market work, with an optional local workflow for shared evidence and resumable projects.
 
 Turn a product brief into research-backed decisions, channel plans and draft materials for human review. Pick one Skill for a focused question or run several stages with shared context and evidence.
 
@@ -22,6 +22,8 @@ Turn a product brief into research-backed decisions, channel plans and draft mat
 | How do we reach the right audience? | [Launch & Acquisition](https://github.com/NextVariable/global-launch-acquisition-skill) | Channel choice, launch plan, partnerships and execution checklist |
 | How do we support purchase, activation and renewal? | [Sales & Retention](https://github.com/NextVariable/global-sales-retention-skill) | Discovery, pilots, follow-up, activation and expansion plans |
 | What should we test next? | [Growth Experiments](https://github.com/NextVariable/global-growth-experiments-skill) | Experiment design, metrics, safeguards and continue/stop criteria |
+
+For one task, name the relevant Skill in Codex. For example, use `$global-growth-content` for a headline or `$global-sales-retention` for a renewal reply. The local Harness is optional.
 
 Skill instructions are primarily in Chinese. Drafts can be produced in the audience’s language.
 
@@ -55,6 +57,8 @@ flowchart LR
 ## Quick start
 
 ### Install Skills
+
+The commands below install the stable release. To test the catalog in this branch, stay on this checkout and skip the clone, directory change and switch to `v1.0.0`. Use an empty destination to keep existing installations intact.
 
 Use the standard `npx skills add` path documented in each independent repository, or use the catalog installer with Git and Python 3.10+. The first installer command previews the selection. The second installs all five fixed versions, preserving licenses and existing installations.
 

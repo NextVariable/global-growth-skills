@@ -175,6 +175,18 @@ class WorkflowTests(unittest.TestCase):
             other.start("sales", stages=["sales"])
             self.assertEqual(other.step("sales", FixtureAdapter())["tasks"][0]["status"], "blocked")
 
+    def test_unpriced_email_does_not_inherit_a_pricing_page(self):
+        self.h.update({"goal": "Create the pricing page. Do not mention prices in the email."})
+        self.h.start("pair", goal="pricing page and follow-up email")
+        self.h.step("pair", FixtureAdapter())
+        request, = self.h._claim("pair", "fixture", False, False, preview=True)[2]
+        self.assertNotIn("price", request["context"])
+        self.assertFalse(request.get("handoffs"))
+        self.h.step("pair", FixtureAdapter())
+        changed = self.h.update({"price": dict(PROJECT["values"]["price"], amount_minor=2500)})
+        self.assertEqual(len(changed["stale_artifact_ids"]), 1)
+        self.assertEqual([t["status"] for t in self.h.status("pair")["tasks"]], ["queued", "succeeded"])
+
     def test_pricing_page_receives_actual_product_even_without_other_drafts(self):
         self.h.start("pricepage", "handoff", goal="只写定价页")
         req, = self.h._claim("pricepage", "handoff", False, False, preview=True)[2]

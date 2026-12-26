@@ -147,6 +147,32 @@ class CodexHostTests(unittest.TestCase):
         self.assertEqual(selection["included"], ["SKILL.md"])
         self.assertGreater(selection["included_bytes"], 0)
 
+    def test_focused_handoff_only_reads_selected_blobs(self):
+        from harness import codex_host
+
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.checkout), *args], text=True).strip()
+
+        reference = self.checkout / "skills/example/references/extra.md"
+        reference.parent.mkdir(parents=True)
+        reference.write_text("Do not open me", encoding="utf-8")
+        git("add", "skills/example/references/extra.md")
+        git("-c", "commit.gpgsign=false", "commit", "-qm", "reference")
+        pin = {"revision": git("rev-parse", "HEAD"), "path": "skills/example"}
+        with patch.object(codex_host, "_git", wraps=codex_host._git) as read:
+            docs, receipt = codex_host.skill_selection(self.checkout, pin, "content", focus="copy")
+        self.assertEqual(docs, {"SKILL.md": "Original pins"})
+        self.assertEqual(receipt["package_bytes"], len("Original pinsDo not open me"))
+        self.assertEqual(receipt["omitted"], ["references/extra.md"])
+        self.assertEqual([c.args[1] for c in read.call_args_list], ["ls-tree", "cat-file"])
+        self.assertIn("references/extra.md", codex_host.skill_documents(self.checkout, pin))
+        with patch.object(codex_host, "MAX_PACKAGE_BYTES", 15), patch.object(
+            codex_host, "_git", wraps=codex_host._git
+        ) as read:
+            with self.assertRaises(HarnessError):
+                codex_host.skill_selection(self.checkout, pin, "content", focus="copy")
+        self.assertEqual([c.args[1] for c in read.call_args_list], ["ls-tree"])
+
     def test_document_budget_keeps_entrypoint_and_reports_omissions(self):
         reference = self.checkout / "skills/example/references/market.md"
         reference.parent.mkdir(parents=True)

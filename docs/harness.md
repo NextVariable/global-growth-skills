@@ -53,7 +53,7 @@ python -m harness --db "$db" resume model-demo --model YOUR_AVAILABLE_CODEX_MODE
   --checkout "strategy=$strategy_repo" --checkout "launch=$launch_repo" --timeout 180
 ```
 
-Codex CLI 必须已经认证。Harness 从固定 Git 对象读取 `SKILL.md`、Markdown 参考和模板。每个阶段固定发送 `SKILL.md`。指定稿件时只带相关参考文件，例如定价页另读页面与对比，短文案和跟进邮件无需附加参考。完整阶段则按阶段关键词选择参考和模板。按 UTF-8 字节计算预算，默认 60 KB，完整包上限 180 KB。提示词会列出被省略的文件，回执记录 `prompt_bytes`、`skill_document_bytes` 和 `skill_package_bytes`。调用在独立临时目录中执行，仅使用随请求传入的项目说明与固定版本资料。宿主为只读，禁用 shell、shell 快照、统一执行、插件、MCP 和 Web Search，无审批升级。代码检查宿主是否报告被禁用的工具活动。回执保留文档摘要、请求模型、宿主完成事件、收到的 token 计数和耗时。缺失 token 与实际货币费用按未知处理。
+Codex CLI 必须已经认证。Harness 从固定 Git 对象读取 `SKILL.md`、Markdown 参考和模板。先核对完整文档清单与大小，再读取入选文件的正文。每个阶段固定发送 `SKILL.md`。指定稿件时只带相关参考文件，例如定价页另读页面与对比，短文案和跟进邮件无需附加参考。完整阶段则按阶段关键词选择参考和模板。按 UTF-8 字节计算预算，默认 60 KB，完整包上限 180 KB。提示词会列出被省略的文件，回执记录 `prompt_bytes`、`skill_document_bytes` 和 `skill_package_bytes`。调用在独立临时目录中执行，仅使用随请求传入的项目说明与固定版本资料。宿主为只读，禁用 shell、shell 快照、统一执行、插件、MCP 和 Web Search，无审批升级。代码检查宿主是否报告被禁用的工具活动。回执保留文档摘要、请求模型、宿主完成事件、收到的 token 计数和耗时。缺失 token 与实际货币费用按未知处理。
 
 ### 公开资料示例
 
@@ -142,7 +142,7 @@ python3 -m harness --db "$db" revise-decision RUN patch.json \
 
 单阶段、单份草稿完成后，`export RUN` 默认给出正文和一行审核提示。决策、多阶段、全套内容或尚未完成的运行会保留完整报告。需要旧版完整输出的自动化请显式使用 `export RUN --format markdown`。使用 `export RUN --format json` 可查引用、尝试记录、来源及过期草稿 ID。简版用普通文字提示核验，完整报告和 JSON 用 `incomplete_evidence` 表示证据仍不完整。单份定价页对照项目价格核对可识别的金额和币种。落地页和邮件提到价格时也会核对。计费周期、价格适用范围和文案质量仍需人审。导出的文字均须人工审核后才可使用。
 
-单项草稿会提示复核促销、退款和缺少能力支持的自动化表述。中文标题按行检查汉字。文本规则不能验证任意语义，可能误报或漏报。只有明确要求省略价格的短文案才跳过价格输入。旧稿若已引用价格仍按原依赖失效。
+单项草稿会提示复核促销、退款和缺少能力支持的自动化表述。中文标题按行检查汉字。文本规则不能验证任意语义，可能误报或漏报。明确要求不报价的短文案、落地页和单封邮件会跳过价格字段和依赖该字段的上游稿件。既有报价依赖仍按原记录失效。具体金额仍可能出现在用户提供的自由文本中。常见整稿长度要求会触发复核，英文词数按包含字母或数字的空白分隔项计算。
 
 审批命令 `approve-mock`、`revoke-mock`、`execute-mock` 与 `receipts` 专用于 Mock Executor。授权来自受信的本机 POSIX 账户，绑定项目版本和完整操作摘要。操作与上下文变动后授权失效。提交前消耗授权并记录结果未知，确认后再写回执。超时或崩溃不会自动重试同一操作 ID。真实发布、触达、CRM 和广告仍待独立接入。本机数据库只提供给受信操作者。新库在 POSIX 上按账户读写权限创建。
 

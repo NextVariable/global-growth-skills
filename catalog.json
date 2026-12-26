@@ -5,14 +5,14 @@
       "title": "海外市场研究与GTM战略",
       "skill": "global-gtm-strategy-skill",
       "repository": "https://github.com/NextVariable/global-gtm-strategy-skill",
-      "revision": "5b7f0dae6758353fef8980db24afa7d1056e6708",
+      "revision": "44a0735f1e25c3da33cc085f9f5be8b1fe28b187",
       "path": "skills/global-gtm-strategy-skill"
     },
     {
       "title": "产品定位与增长内容",
       "skill": "global-growth-content",
       "repository": "https://github.com/NextVariable/global-growth-content-skill",
-      "revision": "bd83fa88060254a168c068f0bffebdd65cc2cb3c",
+      "revision": "14f1bc3cca917c751d140a074dc1fcc0f91f670e",
       "path": "skills/global-growth-content"
     },
     {
@@ -26,7 +26,7 @@
       "title": "销售转化与客户增长",
       "skill": "global-sales-retention",
       "repository": "https://github.com/NextVariable/global-sales-retention-skill",
-      "revision": "88ed9268631a4f74f537103aad38a25901eda963",
+      "revision": "f7f9fd258e23201a77d4e85ea606b8ababd941a6",
       "path": "skills/global-sales-retention"
     },
     {

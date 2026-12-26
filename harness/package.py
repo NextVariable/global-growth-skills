@@ -287,6 +287,9 @@ def markdown(package, *, concise=False):
         }.get(package["status"], "Review the full report before use.")
         flags = {c["name"] for item in package["quality"]["items"] for c in item["checks"] if not c["ok"]}
         for key, hint in (("budget_limit", "Reconcile the budget and all additional charges."),
+                          ("word_limit", "Check the requested word count."),
+                          ("character_limit", "Check the requested character count."),
+                          ("omit_price", "Remove monetary amounts as requested."),
                           ("commercial_terms", "Confirm promotional and refund terms."),
                           ("capability_review", "Confirm the claimed automation."),
                           ("chinese_copy", "Check the required Chinese text.")):

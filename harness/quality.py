@@ -3,7 +3,8 @@
 from collections import Counter
 import re
 
-from .provenance import budget_match, format_money, price_match
+from .planning import omit_price
+from .provenance import MONEY_PATTERN, budget_match, format_money, price_match
 
 AUDIENCE = r"(?:team|founder|developer|buyer|customer|audience|workers?|professionals?|consumers?|households?|团队|开发者|客户|用户)"
 CALL_TO_ACTION = (
@@ -105,6 +106,15 @@ def _metrics(kind, text):
     return checks
 
 
+_COUNTS = {"a": 1, "single": 1, "单行": 1, "两": 2}
+_COUNTS.update(zip("一二三四五六七八九十", range(1, 11)))
+_COUNTS.update(zip(("one", "two", "three", "four", "five"), range(1, 6)))
+
+
+def _count(token):
+    return int(token) if token.isdecimal() else _COUNTS[token.casefold()]
+
+
 def _copy_checks(text, brief):
     """Only enforce explicit surface constraints. Meaning still needs review."""
     checks = [{"name": "nonempty_copy", "ok": bool(text.strip())}]
@@ -125,36 +135,53 @@ def _copy_checks(text, brief):
     if buttons and not re.search(r"一行一[个条]|每行一[个条]|one per line", brief, re.I):
         label = None  # Button labels may share a line unless the brief says otherwise.
     if label and not re.search(r"\b(?:and|plus|with)\b.*(?:sentence|body|subtitle|subhead|description|cta)|副标题|正文|说明句", brief, re.I):
-        counts = {"a": 1, "single": 1, "单行": 1, "两": 2}
-        counts.update(zip("一二三四五六七八九十", range(1, 11)))
-        counts.update(zip(("one", "two", "three", "four", "five"), range(1, 6)))
-        token = next(g for g in label.groups() if g).casefold()
-        count = int(token) if token.isdecimal() else counts[token]
+        count = _count(next(g for g in label.groups() if g))
         lines = [line.strip().casefold() for line in text.splitlines() if line.strip()]
         name = "button_count" if buttons else "single_headline" if count == 1 else "headline_count"
         checks.append({"name": name, "ok": len(lines) == count})
         if count > 1 and re.search(r"不同|互不相同|distinct|different", brief, re.I):
             checks.append({"name": "distinct_buttons" if buttons else "distinct_headlines", "ok": len(set(lines)) == len(lines)})
-    limit = re.search(
-        r"(?:at most|max(?:imum)?|no more than|最多|不超过|至多|限)\s*(\d{1,5})\s*(characters?|个?汉?字|words?)"
-        r"|(\d{1,5})\s*个?汉?字以?内", brief, re.I,
-    )
-    if limit:
-        each = re.search(r"每[条行个句]|each|per (?:line|title|headline)", brief, re.I)
-        parts = text.splitlines() if each else [text]
-        words = (limit[2] or "").casefold().startswith("word")
-        size = int(limit[1] or limit[3])
-        checks.append({"name": "word_limit" if words else "character_limit",
-                       "ok": all((len(p.split()) if words else len(p.strip())) <= size for p in parts)})
     if re.search(r"no punctuation|without punctuation|不加标点|无标点|不要标点|不带标点", brief, re.I):
         checks.append({"name": "no_punctuation", "ok": not re.search(r"[^\w\s]|_", text)})
     return checks
+
+
+def _length_checks(text, brief, *, copy):
+    """Apply a whole-draft cap only when the brief gives one."""
+    unit = r"(?:characters?|words?|个?(?:英文单词|英文词|单词|词|汉?字))"
+    size = r"(?:\d{1,5}|[一二两三四五六七八九十])"
+    match = re.search(
+        rf"(恰好|正好|刚好|exactly|under|less than|at most|max(?:imum)?|no more than|最多|不超过|至多|限)"
+        rf"\s*({size})\s*({unit})"
+        rf"|(?<![一二两三四五六七八九十\d])({size})\s*({unit})\s*(?:以?内|or fewer)", brief, re.I,
+    )
+    if not match:
+        return []
+    each = re.search(r"每[条行个句]|each|per (?:line|title|headline)", brief, re.I)
+    if not copy and not re.search(r"\bin total\b|总计|合计|全文", brief, re.I) and (
+        each or re.search(r"\b(?:subject|headline|title|body|cta)\b|主题|标题|正文", brief, re.I)
+    ):
+        return []
+    prefix, count, unit, postfix_count, postfix_unit = match.groups()
+    prefix = (prefix or "").casefold()
+    unit = (unit or postfix_unit).casefold()
+    words = "word" in unit or "词" in unit
+    exact = prefix in {"恰好", "正好", "刚好", "exactly"}
+    limit = _count(count or postfix_count) - int(prefix in {"under", "less than"})
+    parts = text.splitlines() if copy and each else [text]
+    lengths = [sum(any(c.isalnum() for c in token) for token in p.split()) if words else len(p.strip()) for p in parts]
+    ok = all(n == limit if exact else n <= limit for n in lengths)
+    if exact and "汉字" in unit:
+        ok = ok and all(re.fullmatch(r"[\u3400-\u9fff]+", p.strip()) for p in parts)
+    return [{"name": "word_limit" if words else "character_limit", "ok": ok}]
 
 
 def _item(kind, text, item, *, rubric=None, brief="", audience=""):
     checks = _copy_checks(text, brief) if rubric == "copy" else (
         _checks(rubric or kind, text, audience) + _metrics(rubric or kind, text)
     )
+    length_checks = _length_checks(text, brief, copy=rubric == "copy") if rubric else []
+    checks.extend(length_checks)
     assumptions = item.get("assumptions") or []
     if not rubric:
         checks.append({
@@ -173,7 +200,8 @@ def _item(kind, text, item, *, rubric=None, brief="", audience=""):
     score = round(100 * passed / len(checks)) if checks else 100
     status = (
         "fail"
-        if score < 60 or evidence_status in EXTERNAL_BLOCKING or (rubric == "copy" and passed < len(checks))
+        if score < 60 or evidence_status in EXTERNAL_BLOCKING
+        or (rubric == "copy" and passed < len(checks)) or any(not c["ok"] for c in length_checks)
         else "warn"
         if score < 85 or evidence_status in EVIDENCE_REVIEW
         else "pass"
@@ -308,6 +336,8 @@ def assess(state):
         text = item.pop("text")
         issues = []
         if item["kind"] in rubrics:
+            if omit_price(rubrics[item["kind"]], values.get("goal", "")) and MONEY_PATTERN.search(text):
+                issues.append("omit_price")
             if _needs_review(text, _PROMISE):
                 issues.append("commercial_terms")
             if _needs_review(text, _AUTOMATION, values.get("capabilities", [])):
