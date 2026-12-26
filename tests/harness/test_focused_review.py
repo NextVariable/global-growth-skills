@@ -21,13 +21,13 @@ class Draft:
         return {"kind": request["artifact_kind"], "markdown": self.text}
 
 
-def review(text, goal="pricing page", brief="State our exact price."):
+def review(text, goal="pricing page", brief="State our exact price.", capabilities=None):
     with TemporaryDirectory() as root:
         host = Harness(Path(root) / "review.sqlite")
         try:
             host.initialize({"project_id": "demo", "schema_version": 1, "values": {
                 "product": "Desk", "goal": brief, "audience": "support managers",
-                "price": PRICE, "capabilities": ["manually flag duplicate support tickets"],
+                "price": PRICE, "capabilities": capabilities or ["manually flag duplicate support tickets"],
             }})
             host.start("check", execution="handoff", goal=goal)
             return snapshot(host.step("check", Draft(text)), [])
@@ -122,6 +122,48 @@ class FocusedReview(unittest.TestCase):
                 result = review(text, "copy", brief)
                 self.assertEqual(result["status"] == "ready_for_internal_review", ok)
 
+    def test_unverified_promotions_are_not_approved_by_matching_price(self):
+        price = "Our price is 12.99 USD per seat per month."
+        for offer in ("First year free.", "Enjoy a free trial.", "Buy ten seats and get five free.",
+                      "首年免费。", "免费试用。", "买三送一。"):
+            with self.subTest(offer=offer):
+                pkg = review(price + "\n" + offer)
+                self.assertEqual(pkg["status"], "needs_quality_review")
+                self.assertIn("commercial_terms", [c["name"] for c in pkg["quality"]["items"][0]["checks"]])
+        for limits in ("No free trial.", "不提供免费试用。"):
+            self.assertEqual(review(price + "\n" + limits)["status"], "ready_for_internal_review")
+
+    def test_language_and_unverified_automation_in_copy(self):
+        brief = "两条中文标题，每条最多8字，不加标点"
+        for text in ("自动处理工单\n一键自动退款", "手工标记\nRefund"):
+            self.assertEqual(review(text, "copy", brief)["status"], "needs_quality_review")
+        self.assertEqual(review("标记重复工单\n人工标记工单", "copy", brief)["status"],
+                         "ready_for_internal_review")
+
+    def test_unpriced_copy_survives_rate_update_but_not_capability_change(self):
+        with TemporaryDirectory() as root:
+            db = Path(root) / "copy.sqlite"
+            host = Harness(db)
+            try:
+                host.initialize({"project_id": "desk", "schema_version": 1, "values": {
+                    "product": "Desk", "audience": "support teams", "price": PRICE,
+                    "goal": "Write one headline without any mention of price.",
+                    "capabilities": ["manually flag duplicate tickets"],
+                }})
+                host.start("title", "handoff", goal="copy")
+                request, = host._claim("title", "handoff", False, False, preview=True)[2]
+                self.assertNotIn("price", request["context"])
+                host.step("title", Draft("Flag duplicate tickets by hand"))
+            finally:
+                host.close()
+            host = Harness(db)
+            try:
+                self.assertFalse(host.update({"price": dict(PRICE, amount_minor=1599)})["stale_artifact_ids"])
+                self.assertEqual(host.status("title")["tasks"][0]["status"], "succeeded")
+                self.assertTrue(host.update({"capabilities": ["export tickets"]})["stale_artifact_ids"])
+            finally:
+                host.close()
+
     def test_unit_and_period(self):
         for text in ("$12.99 per seat /mo", "$12.99/seat/month", "USD 12.99 per seat per month, billed annually",
                      "$12.99 monthly for each seat", "本产品定价为 12.99 美元，每席每月。",
@@ -184,6 +226,28 @@ class FocusedReview(unittest.TestCase):
         self.assertFalse(assess(state)["consistency"][0]["ok"])
         state["artifacts"][0]["markdown"] = "Budget 300 USD.\nOur price is 12.99 USD per seat per month."
         self.assertTrue(assess(state)["consistency"][0]["ok"])
+
+    def test_specific_capability_does_not_approve_unrelated_automation(self):
+        caps = ["自动标记工单"]
+        for text, ok in (("自动标记工单", True), ("自动关闭工单", False),
+                         ("自动标记工单，自动关闭工单", False)):
+            with self.subTest(text=text):
+                result = review(text, "copy", "只写一句产品介绍", caps)
+                self.assertEqual(result["status"] == "ready_for_internal_review", ok)
+
+    def test_chinese_per_line_limits_and_explicit_alphabet(self):
+        brief = "给两句独立的中文标题，每句至多7个汉字，每行一句，不加标点"
+        good = "手动导出对账单\n导出账单备查"
+        self.assertEqual(review(good, "copy", brief)["status"], "ready_for_internal_review")
+        for text in (good + "和核算", "导出数据"):
+            with self.subTest(text=text):
+                self.assertEqual(review(text, "copy", brief)["status"], "needs_quality_review")
+        brief = "给两条互不相同的中文按钮文案，每行一条，每条不超过5个汉字，不能用数字、标点或英文"
+        for text in ("预览缺货单\n查看缺货项", "预览缺货单\n查看缺货清单",
+                     "查看A单\n查看缺货项", "查看清单\n查看清单"):
+            with self.subTest(text=text):
+                self.assertEqual(review(text, "copy", brief)["status"] == "ready_for_internal_review",
+                                 text == "预览缺货单\n查看缺货项")
 
     def test_per_line_limit_is_not_a_combined_budget(self):
         brief = "给两条标题，每条最多8字，不加标点"

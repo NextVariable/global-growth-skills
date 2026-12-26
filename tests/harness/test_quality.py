@@ -108,6 +108,33 @@ class QualityTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertIs(budget_match(text, cap), ok)
 
+    def test_setup_costs_must_fit_and_unresolved_fees_need_review(self):
+        from harness.provenance import budget_match
+        cap = dict(amount_minor=50000, currency="USD", unit="total")
+        for suffix, allowed in [
+            ("Plus a mandatory $200 setup fee.", True),
+            ("Additional setup fee: $250.", False),
+            ("Plus a mandatory $250 setup fee.", False),
+            ("另加安装费 200 美元。", True),
+            ("另加五十美元强制安装费。", False),
+            ("Plus a mandatory fifty-dollar setup fee.", False),
+            ("Extra fee: 20% of spend.", False),
+            ("Extra fee: TBD.", False),
+            ("Track feedback and referral visits.", True),
+            ("No extra fees.", True),
+            ("Plus a $200 fee, plus a $10 fee.", False),
+            ("Additional setup fee: $200. Subscription $800.", True),
+            ("Budget: $300. Plus $150 shipping and $100 setup fee.", False),
+            ("Our price is $250 per seat per month.", True),
+        ]:
+            with self.subTest(suffix=suffix):
+                self.assertIs(budget_match("Budget: $300. " + suffix, cap), allowed)
+
+    def test_unpriced_charge_on_the_same_line(self):
+        from harness.provenance import budget_match
+        cap = dict(amount_minor=50000, currency="USD", unit="total")
+        self.assertFalse(budget_match("Budget: $500 plus a mandatory fifty-dollar setup fee.", cap))
+
     def test_budget_description_is_not_a_recurring_rate(self):
         from harness.provenance import budget_match
         cap = {"amount_minor": 50000, "currency": "USD", "unit": "paid promotion for the proposed pilot"}

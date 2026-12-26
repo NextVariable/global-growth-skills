@@ -174,7 +174,8 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
     note = {
         "strategy": "Cover market choice, ICP, constraints and decision.",
         "content": "Positioning includes messaging, a landing-page draft and CTA.",
-        "launch": "Include a channel pilot and owner.",
+        "launch": ("Include a channel pilot and owner. For a budget, separate base spend and mandatory "
+                   "extras. Use one numeric currency amount per line. Flag unknown charges for review."),
         "sales": "Cover discovery, conversion and retention.",
         "experiments": "Include KPI formulas, sources, guardrails and decision rules.",
     }[request["stage"]]
@@ -196,7 +197,8 @@ def handoff(checkout, request, *, budget=DEFAULT_DOCUMENT_BUDGET):
         }[focus]
         note = (
             f"Produce only the requested {focus} draft in markdown. {instruction} "
-            "Use the specified artifact_kind. Keep review notes in the structured fields."
+            "Use the specified artifact_kind. Keep review notes in the structured fields. "
+            "A quoted price never implies a trial, refund or discount. Only promise confirmed capabilities."
         )
         price = request.get("context", {}).get("price")
         if price:

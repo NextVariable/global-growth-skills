@@ -1,16 +1,16 @@
 {
-  "recorded_at_utc": "2026-12-26T11:45:11.634372+00:00",
+  "recorded_at_utc": "2026-12-26T14:35:27.522752+00:00",
   "source": "Five remote candidate revisions via default Git installer",
   "destination": "fresh temporary directory",
   "skills": [
     {
       "skill": "global-gtm-strategy-skill",
-      "revision": "5071b40c319174235262a68622951c845d91960e",
+      "revision": "5b7f0dae6758353fef8980db24afa7d1056e6708",
       "files": 22,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "1c1398f014e59a37b83900fd76cdabe404e52db31b54dadfabf2e26d9debd652",
+        "SKILL.md": "1167cdd0a62d256fd90e7ba6f5840654f42da80e7d151baba20974f868b39fb8",
         "agents/openai.yaml": "41ac89a49093f118df6e7cf3f579e7cb18c81a048040a83ce845a3104576ae5e",
         "references/alternatives.md": "31c9ff8d721a5fa1d283cafe6b5c5f0301cb8195914a2a94011679f4117664e2",
         "references/attribution.md": "25514b844a433916fab9c3ee17857bb4d7a87772b585eee6a0d296f2f9a47dfb",
@@ -35,12 +35,12 @@
     },
     {
       "skill": "global-growth-content",
-      "revision": "7cbb1c9a7e29c6f6e44f0edc0a4de75c12aa7217",
+      "revision": "bd83fa88060254a168c068f0bffebdd65cc2cb3c",
       "files": 12,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "cd09313f02945a8af300fad43c319dc266982b791f146c520967e8e3ce92dd31",
+        "SKILL.md": "e723fbd94daa4b01955a71cb4b30cfae0b7a71d1d1f3561da46478e370d6fd0e",
         "agents/openai.yaml": "bacd037690edbda863ffad278272ccd36eca3e33ae9747cc5b929ae3d7da5e72",
         "references/adaptation.md": "0779c123dce3cfdd6b0a5c0b615516472078cd735a9fe8722b1793117eb10326",
         "references/attribution.md": "7c9efd12acb90ebcc49c26f1e65bab064f6f430ff05642645cab9be64ab91e9d",
@@ -55,12 +55,12 @@
     },
     {
       "skill": "global-launch-acquisition",
-      "revision": "c477ff13dfb4757058028f7b2a86013405b24a34",
+      "revision": "ec07552e97b385a098764fb3038ccee5dbbd1bbf",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "f3c931305dc4b44ddda28152a7e122fed8f3a626cb2e09e7851200f9f7c78950",
+        "SKILL.md": "6ab9057865407e4ea71d1f3bfa56ccd7368059909e10508cd274e8783d432ea4",
         "agents/openai.yaml": "ad4bec7184357c15dd1cc744da65d906d52b4a04ec4141521d400673ecaa5ea9",
         "references/discovery-and-ecosystems.md": "b90daf9983408a7ab823ca7c5a3bdfc1c674c0c40c39d7a38c20a936bf018930",
         "references/execution-and-recovery.md": "c37629f4afb7f4487384fbea0aa92e9b121ee5bb6b42656e5a97372f96ea080c",
@@ -72,12 +72,12 @@
     },
     {
       "skill": "global-sales-retention",
-      "revision": "aedc7c80326bf61cd5d8d37973167414e6f11a9d",
+      "revision": "88ed9268631a4f74f537103aad38a25901eda963",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "d7abf00f071909d48f6a7bdbe98f8fe869a6998f37061839f9acd28dab677922",
+        "SKILL.md": "70e354e727764681d40c932d0c181f9c627c70073f293ee9f6cf1c10f1ddac8e",
         "agents/openai.yaml": "598b124ffd420268ecb57c81347fde6b9db1b681c0a55726c5c5820e91c794bd",
         "references/activation-and-conversion.md": "3814a508bba15254428eb9cf8747d5197941ef1bc329b54aeb669d10939a003a",
         "references/deal-and-delivery.md": "6b355a86793f38ba2a94c221448f491ba39a7d99e1b5d01232a97f676fc391d2",
@@ -89,12 +89,12 @@
     },
     {
       "skill": "global-growth-experiments",
-      "revision": "604538115b808dfaaae706c8d322cc8dbe7a2de6",
+      "revision": "5c81f26e4c4c12477f88c513306f28f431cb5de5",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "8c12ad645574eaee344a20a329816cac8e4df583ce8180721265bef71b7ce9eb",
+        "SKILL.md": "8f264f0f75f17b753e1185ecdad416e5dfca8bef10272c546dad22610cc08889",
         "agents/openai.yaml": "74550c69fcb828e8cbd38eda806a23d2a6eb7a876a9eeac38fc979711bb5e8de",
         "references/execution.md": "92293cf1107f559aea24c93e3b0679a167e0f0469dc1683618e8c512da2b8c9e",
         "references/experiment-design.md": "e42cd8e4b446bf423eaec4f2e79135ca5c77cb771c9f0aac037e5b63e28875f4",

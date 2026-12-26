@@ -1,6 +1,7 @@
 """A planned workflow with durable checkpoints and per-draft invalidation."""
 
 import json
+import re
 
 from . import decision as decision_contract
 from .contracts import HarnessError, digest, encode, validate
@@ -22,6 +23,16 @@ DRAFT_FIELDS = {
     "sales-plan": ("product", "audience", "goal", "price", "capabilities"),
     "experiment-plan": ("product", "audience", "goal", "price", "capabilities"),
 }
+
+
+def _draft_fields(focus, goal):
+    # Drop the dependency at creation, not by searching the finished copy.
+    if focus == "copy" and re.search(
+        r"\b(?:no|omit|without(?: any mention of)?|do not (?:include|mention)) (?:the )?pric(?:e|es|ing)\b"
+        r"|不(?:要)?(?:提及?|含|写|展示|标注)(?:任何)?(?:价格|报价|定价|费用)", goal, re.I,
+    ):
+        return DRAFT_CONTEXT - {"price"}
+    return DRAFT_CONTEXT
 
 
 class Harness(Store):
@@ -116,6 +127,7 @@ class Harness(Store):
     def _invalidate(self, fields_changed, only_run=None):
         stale = set()
         affected_runs = set()
+        goal = self._inputs().get("goal", ("",))[0]
         for row in self.db.execute(
             "SELECT id, run_id, data FROM artifacts WHERE stale=0 AND (? IS NULL OR run_id=?) ORDER BY id",
             (only_run, only_run),
@@ -126,8 +138,9 @@ class Harness(Store):
                 fields.update(OPTIONAL_FIELDS)
             # A fact newly supplied after a draft was written has no prior dependency.
             stage = {"positioning": "content", "pricing": "content", "sales-plan": "sales"}.get(data["kind"])
-            if stage and self._focus(row["run_id"], stage):
-                fields.update(DRAFT_CONTEXT)
+            focus = stage and self._focus(row["run_id"], stage)
+            if focus:
+                fields.update(_draft_fields(focus, goal))
             if fields_changed & fields or stale.intersection(data.get("handoff_ids", ())):
                 stale.add(row["id"])
                 affected_runs.add(row["run_id"])
@@ -143,8 +156,8 @@ class Harness(Store):
                     if stage == "strategy"
                     else {f for kind in self._kinds(run_id, stage) for f in DRAFT_FIELDS[kind]}
                 )
-                if self._focus(run_id, stage):
-                    fields.update(DRAFT_CONTEXT)
+                if focus := self._focus(run_id, stage):
+                    fields.update(_draft_fields(focus, goal))
                 # A new upstream fact can invalidate downstream work even when
                 # that fact was absent from the previous handoff.
                 upstream_changed = run_id in affected_runs and stage != "strategy"
@@ -483,7 +496,8 @@ class Harness(Store):
                     return None
                 requests = []
                 for kind in kinds:
-                    fields = DRAFT_CONTEXT & inputs.keys() if focus else set(DRAFT_FIELDS[kind])
+                    fields = (_draft_fields(focus, inputs.get("goal", ("",))[0]) & inputs.keys()
+                              if focus else set(DRAFT_FIELDS[kind]))
                     handoffs = []
                     for upstream in HANDOFF_KINDS.get(stage, ()):
                         if upstream in current:

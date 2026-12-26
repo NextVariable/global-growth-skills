@@ -294,6 +294,14 @@ def _checked_money(text, match, currency):
     return _money_token(match)
 
 
+# Parse fees only inside the clause that names them. Unresolved charges
+# require review even when the base amount alone fits.
+_EXTRA_COST = re.compile(
+    r"\b(?:fees?\b|surcharges?\b|extra costs?|additional (?:mandatory )?(?:spend|costs?)|"
+    r"plus (?:a |an )?(?:mandatory )?[$€£¥\d])|另加|另需支付|额外(?:费用|支出)|安装费|附加费", re.I,
+)
+
+
 def budget_match(text, budget):
     """Check explicit caps against one basis. None means no comparable budget."""
     text = re.sub(r"[*`_]", "", text)
@@ -306,15 +314,23 @@ def budget_match(text, budget):
         expected = _units("per " + basis)
     cap = None
     extras = 0
+    for clause in CLAUSE_BOUNDARY.split(text):
+        if not _EXTRA_COST.search(clause):
+            continue
+        if re.fullmatch(r"\s*(?:no (?:extra |additional |setup )?fees?|无额外费用)\s*", clause, re.I):
+            continue
+        # A base budget does not resolve an adjacent unpriced charge.
+        if not any(_money_role(clause, m) != "budget" for m in MONEY_PATTERN.finditer(clause)):
+            return False
     for match in MONEY_PATTERN.finditer(text):
         before, after = _clause(text, match)
-        # Count only explicitly additive costs, never unrelated subscription prices.
-        additive = re.search(
-            r"^(?:(?:additional|extra) (?:mandatory )?(?:spend|costs?|fees?)|另需支付|额外(?:费用|支出))\s*[:：]?\s*$",
-            before,
-        )
-        if not additive and _money_role(text, match) != "budget":
+        role = _money_role(text, match)
+        if role == "price" or re.fullmatch(r"subscription\s*[:=]?", before):
             continue
+        additive = role != "budget"
+        if additive and not _EXTRA_COST.search(before + " " + match[0] + " " + after):
+            # An unclassified amount must never silently reduce the sum.
+            return False if cap is not None or re.search(r"\bbudget\b|预算", text, re.I) else None
         token = _checked_money(text, match, currency)
         if not token or digits is None or currency not in token[1]:
             return False

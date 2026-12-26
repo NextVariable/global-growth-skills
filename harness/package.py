@@ -285,6 +285,13 @@ def markdown(package, *, concise=False):
             "needs_quality_review": "Review the flagged quality issues before use.",
             "ready_for_internal_review": "Review before use.",
         }.get(package["status"], "Review the full report before use.")
+        flags = {c["name"] for item in package["quality"]["items"] for c in item["checks"] if not c["ok"]}
+        for key, hint in (("budget_limit", "Reconcile the budget and all additional charges."),
+                          ("commercial_terms", "Confirm promotional and refund terms."),
+                          ("capability_review", "Confirm the claimed automation."),
+                          ("chinese_copy", "Check the required Chinese text.")):
+            if key in flags:
+                notice += " " + hint
         return f"> {source[package['execution']]} · {notice} Full report via `--format markdown`.\n\n{body}\n"
     context = package["context"]
     lines = [

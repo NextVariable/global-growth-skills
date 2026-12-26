@@ -110,8 +110,17 @@ def _copy_checks(text, brief):
     checks = [{"name": "nonempty_copy", "ok": bool(text.strip())}]
     label = re.search(
         r"\b(a|one|single|two|three|four|five|\d{1,3}) (?:chinese |english )?(?:headline|title|button label)s?\b"
-        r"|([一二两三四五六七八九十]|\d{1,3})[个条行](?:不同的?)?(?:中文|英文)?(?:标题|按钮文案)|(单行)标题", brief, re.I,
+        r"|([一二两三四五六七八九十]|\d{1,3})[个条行句](?:(?:不同|互不相同|独立)的?)?(?:中文|英文)?(?:标题|按钮文案)|(单行)标题", brief, re.I,
     )
+    if re.search(r"中文(?:标题|按钮文案)|(?:headline|title)s? in Chinese", brief, re.I):
+        checks.append({"name": "chinese_copy", "ok": all(
+            re.search(r"[\u3400-\u9fff]", line) for line in text.splitlines() if line.strip()
+        )})
+    excluded = re.search(r"(?:不能用|不得使用|禁用)([^，。；\n]+)", brief)
+    if re.search(r"(?:只能用|仅限|只用)(?:中文)?汉字", brief) or (
+        excluded and "汉字" in brief and all(term in excluded[1] for term in ("数字", "标点", "英文"))
+    ):
+        checks.append({"name": "han_only", "ok": bool(re.fullmatch(r"[\u3400-\u9fff\s]+", text))})
     buttons = label and re.search(r"按钮文案|button label", label[0], re.I)
     if buttons and not re.search(r"一行一[个条]|每行一[个条]|one per line", brief, re.I):
         label = None  # Button labels may share a line unless the brief says otherwise.
@@ -124,14 +133,14 @@ def _copy_checks(text, brief):
         lines = [line.strip().casefold() for line in text.splitlines() if line.strip()]
         name = "button_count" if buttons else "single_headline" if count == 1 else "headline_count"
         checks.append({"name": name, "ok": len(lines) == count})
-        if count > 1 and re.search(r"不同|distinct|different", brief, re.I):
+        if count > 1 and re.search(r"不同|互不相同|distinct|different", brief, re.I):
             checks.append({"name": "distinct_buttons" if buttons else "distinct_headlines", "ok": len(set(lines)) == len(lines)})
     limit = re.search(
-        r"(?:at most|max(?:imum)?|no more than|最多|不超过|限)\s*(\d{1,5})\s*(characters?|个?字|words?)"
-        r"|(\d{1,5})\s*个?字以?内", brief, re.I,
+        r"(?:at most|max(?:imum)?|no more than|最多|不超过|至多|限)\s*(\d{1,5})\s*(characters?|个?汉?字|words?)"
+        r"|(\d{1,5})\s*个?汉?字以?内", brief, re.I,
     )
     if limit:
-        each = re.search(r"每[条行个]|each|per (?:line|title|headline)", brief, re.I)
+        each = re.search(r"每[条行个句]|each|per (?:line|title|headline)", brief, re.I)
         parts = text.splitlines() if each else [text]
         words = (limit[2] or "").casefold().startswith("word")
         size = int(limit[1] or limit[3])
@@ -182,6 +191,27 @@ def _item(kind, text, item, *, rubric=None, brief="", audience=""):
 
 def _tokens(text):
     return {word.casefold() for word in re.findall(r"[A-Za-z\u4e00-\u9fff]{4,}", text)}
+
+
+# These are review flags, not a general test of factual support. The price
+# record authenticates a rate, not a free period, rebate or refund promise.
+_PROMISE = re.compile(
+    r"\b(?:(?<!-)free(?! (?:up|time|of errors)\b)|discounts?|refunds?|cashback|complimentary|money.back)\b"
+    r"|免费|赠送|买\S{1,5}送|折扣|退款|返现", re.I,
+)
+_AUTOMATION = re.compile(r"\bautomat(?:ed|ically|es?|ion)\b|自动|一键", re.I)
+
+
+def _needs_review(text, pattern, approved=()):
+    # Permission for one capability does not cover a different promised action.
+    allowed = {cap.strip().casefold() for cap in approved}
+    for clause in re.split(r"[.!?。！？,，\n;；]|\b(?:but|and)\b", text, flags=re.I):
+        if clause.strip().casefold() in allowed:
+            continue
+        for hit in pattern.finditer(clause):
+            if not re.search(r"(?:\bno|\bwithout|不提供|不支持|没有|不含|无)\s*$", clause[:hit.start()], re.I):
+                return True
+    return False
 
 
 def _consistency(state, items):
@@ -275,8 +305,13 @@ def assess(state):
     consistency = _consistency(state, items)
     failures = {c["check"] for c in consistency if not c["ok"]}
     for item in items:
-        item.pop("text", None)
+        text = item.pop("text")
         issues = []
+        if item["kind"] in rubrics:
+            if _needs_review(text, _PROMISE):
+                issues.append("commercial_terms")
+            if _needs_review(text, _AUTOMATION, values.get("capabilities", [])):
+                issues.append("capability_review")
         if f"price_consistent_in_{item['kind']}" in failures:
             issues.append("price_and_unit")
         if f"budget_respected_in_{item['kind']}" in failures:

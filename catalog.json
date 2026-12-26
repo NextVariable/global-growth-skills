@@ -5,35 +5,35 @@
       "title": "海外市场研究与GTM战略",
       "skill": "global-gtm-strategy-skill",
       "repository": "https://github.com/NextVariable/global-gtm-strategy-skill",
-      "revision": "5071b40c319174235262a68622951c845d91960e",
+      "revision": "5b7f0dae6758353fef8980db24afa7d1056e6708",
       "path": "skills/global-gtm-strategy-skill"
     },
     {
       "title": "产品定位与增长内容",
       "skill": "global-growth-content",
       "repository": "https://github.com/NextVariable/global-growth-content-skill",
-      "revision": "7cbb1c9a7e29c6f6e44f0edc0a4de75c12aa7217",
+      "revision": "bd83fa88060254a168c068f0bffebdd65cc2cb3c",
       "path": "skills/global-growth-content"
     },
     {
       "title": "产品发布与渠道获客",
       "skill": "global-launch-acquisition",
       "repository": "https://github.com/NextVariable/global-launch-acquisition-skill",
-      "revision": "c477ff13dfb4757058028f7b2a86013405b24a34",
+      "revision": "ec07552e97b385a098764fb3038ccee5dbbd1bbf",
       "path": "skills/global-launch-acquisition"
     },
     {
       "title": "销售转化与客户增长",
       "skill": "global-sales-retention",
       "repository": "https://github.com/NextVariable/global-sales-retention-skill",
-      "revision": "aedc7c80326bf61cd5d8d37973167414e6f11a9d",
+      "revision": "88ed9268631a4f74f537103aad38a25901eda963",
       "path": "skills/global-sales-retention"
     },
     {
       "title": "增长实验执行与复盘",
       "skill": "global-growth-experiments",
       "repository": "https://github.com/NextVariable/global-growth-experiments-skill",
-      "revision": "604538115b808dfaaae706c8d322cc8dbe7a2de6",
+      "revision": "5c81f26e4c4c12477f88c513306f28f431cb5de5",
       "path": "skills/global-growth-experiments"
     }
   ]
