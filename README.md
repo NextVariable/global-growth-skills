@@ -62,7 +62,7 @@ python3 scripts/install.py --dest ~/.agents/skills --only global-launch-acquisit
 
 ### Run the Harness offline
 
-以下命令在仓库根目录运行固定样例，使用临时数据库。样例展示调价后的局部更新，不调用模型，不发送消息。
+以下命令在仓库根目录运行固定样例，使用临时数据库。样例展示调价后的局部更新，不调用模型，不发送消息。导出的简化样稿会显示 `needs_quality_review` 和较低的结构评分，用于演示复核提示。详见[评估说明](docs/harness.md)。
 
 ```sh
 python3 -m venv .venv
@@ -86,6 +86,6 @@ python -m harness --db "$db" export demo > "$work/gtm-package.md"
 
 ## Versions and documentation
 
-`main` 提供日常维护版本。复现历史发布请使用 [v1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0)。V1.1 的 [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) 仍为 Draft / Blocked。
+当前维护版为 [v1.0.1](docs/v1.0.1-release.md)。`main` 提供日常维护版本。复现历史发布请使用 [v1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0)。V1.1 的 [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) 仍为 Draft / Blocked。
 
 [文档索引](docs/README.md) · [范围](docs/product-scope.md) · [维护记录](docs/maintenance.md) · [更新日志](CHANGELOG.md) · [升级与回退](docs/upgrading.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [MIT](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md)
