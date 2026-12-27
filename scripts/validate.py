@@ -11,13 +11,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def documentation_errors(root):
-    """Check maintained documentation links; raw historical outputs are not rewritten."""
+    """Check local links, including release notes and archived validation records."""
     errors = []
-    files = [root / "README.md", root / "CONTRIBUTING.md"]
+    files = list(root.glob("*.md"))
+    files += list((root / "validation").rglob("*.md"))
     files += list((root / "docs").rglob("*.md"))
     files += list((root / "examples").rglob("*.md"))
     files += list((root / "skills").rglob("*.md"))
-    files += [root / "THIRD_PARTY_NOTICES.md"]
     for path in files:
         if not path.is_file():
             continue

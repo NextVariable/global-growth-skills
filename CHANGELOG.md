@@ -2,7 +2,9 @@
 
 The current workflow is on `main`. [V1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0) remains available. See the [maintenance record](docs/maintenance.md) for the blocked V1.1 candidate.
 
-## Unreleased
+## [v1.0.1](docs/v1.0.1-release.md)
+
+- 修复历史内容审查记录中四份报告的链接，补充固定版本安装和回退说明。
 
 - 五个 Skill 的源码迁入 `skills/`，安装名与调用名不变。安装器与可选 Harness 共用一份固定源码。见[原仓快照与回退](docs/upgrading.md)。
 

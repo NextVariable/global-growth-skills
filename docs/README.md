@@ -12,7 +12,7 @@
 
 ## 维护与验证
 
-- 当前版本见 [catalog.json](../catalog.json)、[版本更新](../CHANGELOG.md)、[安装验收](../validation/accepted-install.json)和[验证索引](../validation/README.md)。
+- [v1.0.1 维护版与固定安装](v1.0.1-release.md)。当前版本见 [catalog.json](../catalog.json)、[版本更新](../CHANGELOG.md)、[安装验收](../validation/accepted-install.json)和[验证索引](../validation/README.md)。
 - 历史模型草稿见 [RC2](../evals/rc2/example-package.md)，固定参考输出见 [RC3](../evals/rc3/example-package.md)。两者生成条件不同。
 - 历史发布见 [V1.0 中英文使用指南](v1.0.0-release.md)、[发布说明](../RELEASE_NOTES.md)、[产品验收](../PRODUCT_READINESS.md)和[发布门槛](../V1_RELEASE_READINESS.md)。[V1.1 维护决策](maintenance.md)单独保留。
 
