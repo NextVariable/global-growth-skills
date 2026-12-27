@@ -2,6 +2,7 @@
 
 from typing import Protocol
 
+from .planning import body_only
 from .provenance import format_money
 
 
@@ -27,10 +28,9 @@ class FixtureAdapter:
             }
         kind = request["artifact_kind"]
         if request.get("draft_focus") == "follow-up-email":
-            markdown = (
-                f"Subject: Following up on {context['product']}\n\n"
-                f"Would a short walkthrough for {context['audience']} be useful?"
-            )
+            markdown = f"Would a short walkthrough for {context['audience']} be useful?"
+            if not body_only(request.get("draft_brief", context["goal"])):
+                markdown = f"Subject: Following up on {context['product']}\n\n{markdown}"
         elif kind == "positioning":
             positioning = request.get("decision", {}).get(
                 "recommendation", f"For {context['audience']}: {context['goal']}."

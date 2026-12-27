@@ -113,6 +113,9 @@ def main():
                 choices=("fixture", "model", "handoff"),
                 default="fixture",
             )
+            command.add_argument(
+                "--brief", help="local instructions for one named draft, saved with this run only"
+            )
             selection = command.add_mutually_exclusive_group()
             selection.add_argument(
                 "--stages", nargs="+", help="exact stage IDs in scope: " + ", ".join(ROLES)
@@ -165,7 +168,7 @@ def main():
                 expected_revision=args.expected_revision,
             )
         elif args.command == "start":
-            harness.start(args.run_id, args.execution, stages=args.stages, goal=args.goal)
+            harness.start(args.run_id, args.execution, stages=args.stages, goal=args.goal, brief=args.brief)
             result = harness.status(args.run_id)
         elif args.command == "status":
             result = harness.status(args.run_id)

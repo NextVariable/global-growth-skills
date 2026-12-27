@@ -3,7 +3,7 @@
 from collections import Counter
 import re
 
-from .planning import omit_price
+from .planning import body_only, omit_price
 from .provenance import MONEY_PATTERN, budget_match, format_money, price_match
 
 AUDIENCE = r"(?:team|founder|developer|buyer|customer|audience|workers?|professionals?|consumers?|households?|团队|开发者|客户|用户)"
@@ -120,6 +120,9 @@ def _count(token):
 def _copy_checks(text, brief):
     """Only enforce explicit surface constraints. Meaning still needs review."""
     checks = [{"name": "nonempty_copy", "ok": bool(text.strip())}]
+    literals = re.findall(r'(?:必须包含|必含|must include)\s*[「“"]([^」”"\n]+)[」”"]', brief, re.I)
+    if literals:
+        checks.append({"name": "required_literal", "ok": all(word in text for word in literals)})
     label = re.search(
         r"\b(a|one|single|two|three|four|five|\d{1,3}) (?:chinese |english )?(?:headline|title|button label)s?\b"
         r"|([一二两三四五六七八九十]|\d{1,3})[个条行句](?:(?:不同|互不相同|独立)的?)?(?:中文|英文)?(?:标题|按钮文案)|(单行)标题", brief, re.I,
@@ -182,6 +185,10 @@ def _item(kind, text, item, *, rubric=None, brief="", audience=""):
     checks = _copy_checks(text, brief) if rubric == "copy" else (
         _checks(rubric or kind, text, audience) + _metrics(rubric or kind, text)
     )
+    if rubric == "follow-up-email" and body_only(brief):
+        for check in checks:
+            if check["name"] == "subject":
+                check.update(name="body_only", ok=not check["ok"])
     length_checks = _length_checks(text, brief, copy=rubric == "copy") if rubric else []
     checks.extend(length_checks)
     assumptions = item.get("assumptions") or []
@@ -203,7 +210,8 @@ def _item(kind, text, item, *, rubric=None, brief="", audience=""):
     status = (
         "fail"
         if score < 60 or evidence_status in EXTERNAL_BLOCKING
-        or (rubric == "copy" and passed < len(checks)) or any(not c["ok"] for c in length_checks)
+        or (rubric == "copy" and passed < len(checks))
+        or any(not c["ok"] and c["name"] in {"body_only", "word_limit", "character_limit"} for c in checks)
         else "warn"
         if score < 85 or evidence_status in EVIDENCE_REVIEW
         else "pass"
@@ -229,7 +237,7 @@ _PROMISE = re.compile(
     r"\b(?:(?<!-)free(?! (?:up|time|of errors)\b)|discounts?|refunds?|cashback|complimentary|money.back)\b"
     r"|\b(?:waiv(?:e[ds]?|ing)|(?:fee|charge) waivers?|(?:no|zero)[ -](?:cost|charge)"
     r"(?! (?:estimate|data|breakdown)\b)|(?:is|are|month|week|year|cycle|invoice) on (?!(?-i:US) [a-z])us)\b"
-    r"|免费|赠送|买\S{1,5}送|折扣|退款|返现|免单|免收|减免|不收费|(?:我们|我方|平台)买单", re.I,
+    r"|零元|免(?:订阅|服务|月|年)费|终身(?:可用|使用)|免费|赠送|买\S{1,5}送|折扣|退款|返现|免单|免收|减免|不收费|(?:我们|我方|平台)买单", re.I,
 )
 _AUTOMATION = re.compile(r"\bautomat(?:ed|ically|es?|ion)\b|自动|一键", re.I)
 
@@ -348,9 +356,10 @@ def assess(state):
     if focus.get("content") == "pricing-page":
         rubrics["pricing"] = "pricing"
     values = state["context"]["values"]
+    brief = state.get("draft_brief", values.get("goal", ""))
     items = [
         _item(kind, text, item, rubric=rubrics.get(kind),
-              brief=values.get("goal", ""), audience=values.get("audience") or "")
+              brief=brief, audience=values.get("audience") or "")
         for kind, text, item in records
     ]
     for item, (kind, text, _) in zip(items, records):
@@ -361,7 +370,8 @@ def assess(state):
         text = item.pop("text")
         issues = []
         if item["kind"] in rubrics:
-            if omit_price(rubrics[item["kind"]], values.get("goal", "")) and MONEY_PATTERN.search(text):
+            rubric = rubrics[item["kind"]]
+            if (omit_price(rubric, brief) or omit_price(rubric, values.get("goal", ""))) and MONEY_PATTERN.search(text):
                 issues.append("omit_price")
             if _needs_review(text, _AUTOMATION, values.get("capabilities", [])):
                 issues.append("capability_review")

@@ -59,10 +59,15 @@ def omit_price(focus, brief):
     """Only unambiguous exclusions remove a draft's price dependency."""
     return focus in {"copy", "landing-page", "follow-up-email"} and bool(re.search(
         r"\b(?:no|omit|without(?: any mention of)?|do not (?:include|mention|quote)) "
-        r"(?:(?:the|any) )?pric(?:e|es|ing)\b(?=\s*(?:$|[,.!?;:]|\b(?:and|or|in|on|for)\b))"
+        r"(?:(?:a|the|any) )?pric(?:e|es|ing)\b(?=\s*(?:$|[,.!?;:]|\b(?:and|or|in|on|for)\b))"
+        r"|不(?:要)?报价(?=$|[\s，。；、,;.!！])"
         r"|不(?:要)?(?:提及?|含|带|写|展示|标注)(?:任何)?(?:价格|报价|定价|费用)(?!变动|变化|调整|上调|涨幅)",
         brief, re.I,
     ))
+
+
+def body_only(brief):
+    return bool(re.search(r"只(?:写|要|给|输出)(?:英文|中文)?(?:邮件)?正文|不要主题|\bbody only\b", brief, re.I))
 
 
 def _goal_scope(goal):

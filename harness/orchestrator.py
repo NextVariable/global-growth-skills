@@ -24,9 +24,9 @@ DRAFT_FIELDS = {
 }
 
 
-def _draft_fields(focus, goal):
+def _draft_fields(focus, goal, brief):
     # Drop the dependency at creation, not by searching the finished copy.
-    if omit_price(focus, goal):
+    if omit_price(focus, goal) or omit_price(focus, brief):
         return DRAFT_CONTEXT - {"price"}
     return DRAFT_CONTEXT
 
@@ -134,9 +134,9 @@ class Harness(Store):
                 fields.update(OPTIONAL_FIELDS)
             # A fact newly supplied after a draft was written has no prior dependency.
             stage = {"positioning": "content", "pricing": "content", "sales-plan": "sales"}.get(data["kind"])
-            focus = stage and self._focus(row["run_id"], stage)
-            if focus:
-                fields.update(_draft_fields(focus, goal))
+            options = self._options(row["run_id"]) if stage else {}
+            if focus := options.get(stage):
+                fields.update(_draft_fields(focus, goal, options.get("draft_brief", "")))
             if fields_changed & fields or stale.intersection(data.get("handoff_ids", ())):
                 stale.add(row["id"])
                 affected_runs.add(row["run_id"])
@@ -145,6 +145,7 @@ class Harness(Store):
             "SELECT id FROM runs WHERE ? IS NULL OR id = ?", (only_run, only_run)
         ).fetchall():
             run_id = run["id"]
+            options = self._options(run_id)
             for task in self._tasks(run_id):
                 stage = task["stage"]
                 fields = (
@@ -152,8 +153,8 @@ class Harness(Store):
                     if stage == "strategy"
                     else {f for kind in self._kinds(run_id, stage) for f in DRAFT_FIELDS[kind]}
                 )
-                if focus := self._focus(run_id, stage):
-                    fields = _draft_fields(focus, goal)
+                if focus := options.get(stage):
+                    fields = _draft_fields(focus, goal, options.get("draft_brief", ""))
                 # A new upstream fact can invalidate downstream work even when
                 # that fact was absent from the previous handoff.
                 upstream_changed = run_id in affected_runs and stage != "strategy"
@@ -300,12 +301,19 @@ class Harness(Store):
                 "stale_artifact_ids": sorted(stale),
             }
 
-    def start(self, run_id, execution="fixture", *, stages=None, goal=None):
+    def start(self, run_id, execution="fixture", *, stages=None, goal=None, brief=None):
         validate("run-id", run_id)
         if execution not in {"fixture", "model", "handoff"}:
             raise HarnessError("unsupported execution mode")
         scope = run_plan(stages, goal)
         stages = list(scope)
+        if brief is not None:
+            if not isinstance(scope, dict) or len(stages) != 1:
+                raise HarnessError("--brief needs one named draft, e.g. --goal headline")
+            if not isinstance(brief, str) or not 1 <= len(brief.strip()) <= 2000:
+                raise HarnessError("--brief must contain 1 to 2000 characters")
+            # Only role keys schedule work. Metadata stays in the immutable run plan.
+            scope["draft_brief"] = brief.strip()
         registry = skill_registry()
         pins = encode({stage: registry[stage] for stage in stages})
         with self.transaction():
@@ -317,7 +325,7 @@ class Harness(Store):
                 if existing["execution"] != execution:
                     raise HarnessError("run already uses another execution mode")
                 if (json.loads(existing["plan"]) if existing["plan"] else list(DEFAULT)) != scope:
-                    raise HarnessError("run already has a different plan")
+                    raise HarnessError("run already has a different plan or brief; choose a new run ID")
                 return
             self.db.execute(
                 "INSERT INTO runs(id,registry,execution,plan) VALUES (?, ?, ?, ?)",
@@ -347,10 +355,10 @@ class Harness(Store):
         # Canonical JSON sorts dictionary keys. Stage order is the dependency order.
         return [stage for stage in ROLES if stage in scope] if isinstance(scope, dict) else list(scope)
 
-    def _focus(self, run_id, stage):
+    def _options(self, run_id):
         saved = self._run(run_id)["plan"]
         scope = json.loads(saved) if saved else None
-        return scope.get(stage) if isinstance(scope, dict) else None
+        return scope if isinstance(scope, dict) else {}
 
     def _tasks(self, run_id):
         rows = {
@@ -370,7 +378,7 @@ class Harness(Store):
     def _kinds(self, run_id, stage):
         if stage != "content":
             return (OUTPUTS[stage],)
-        focus = self._focus(run_id, stage)
+        focus = self._options(run_id).get(stage)
         return (FOCUS_KIND[focus],) if focus else ("positioning", "pricing", "capabilities")
 
     def _contract(self, decision_row_id, data):
@@ -475,7 +483,9 @@ class Harness(Store):
                 ).fetchone()
                 current = self._active(run_id)
                 kinds = [kind for kind in self._kinds(run_id, stage) if kind not in current]
-                focus = self._focus(run_id, stage)
+                options = self._options(run_id)
+                focus = options.get(stage)
+                brief = options.get("draft_brief", "")
                 required = {f for kind in kinds for f in DRAFT_FIELDS[kind]}
                 if focus == "follow-up-email":
                     required = set(STRATEGY_FIELDS)
@@ -492,7 +502,7 @@ class Harness(Store):
                     return None
                 requests = []
                 for kind in kinds:
-                    fields = (_draft_fields(focus, inputs.get("goal", ("",))[0]) & inputs.keys()
+                    fields = (_draft_fields(focus, inputs.get("goal", ("",))[0], brief) & inputs.keys()
                               if focus else set(DRAFT_FIELDS[kind]))
                     handoffs = []
                     for upstream in HANDOFF_KINDS.get(stage, ()):
@@ -522,6 +532,8 @@ class Harness(Store):
                     }
                     if focus:
                         item["draft_focus"] = focus
+                        if brief:
+                            item["draft_brief"] = brief
                     if handoffs:
                         item["handoffs"] = handoffs
                     if kind not in PRODUCT_ONLY:
@@ -787,7 +799,9 @@ class Harness(Store):
                 if row["stale"]:
                     artifact["status"] = "stale"
                 artifacts.append({"id": row["id"], **artifact})
-            focuses = {t["stage"]: focus for t in tasks if (focus := self._focus(run_id, t["stage"]))}
+            options = self._options(run_id)
+            brief = options.get("draft_brief")
+            focuses = {t["stage"]: focus for t in tasks if (focus := options.get(t["stage"]))}
             return {
                 "run_id": run_id,
                 "execution": run["execution"],
@@ -795,6 +809,7 @@ class Harness(Store):
                 "schema_version": 1,
                 "workflow_version": 2 if run["plan"] else 1,
                 "plan": self._plan(run_id),
+                **({"draft_brief": brief} if brief else {}),
                 **({"draft_focus": focuses} if focuses else {}),
                 "history": [
                     {**dict(row), "data": json.loads(row["data"])}

@@ -363,3 +363,39 @@ class FocusedReview(unittest.TestCase):
                 self.assertEqual(review(text, "copy", brief)["status"], "needs_quality_review")
         self.assertEqual(review("简明文案。\n第二段。", "copy", "写两段介绍")["status"],
                          "ready_for_internal_review")
+
+    def test_run_brief_used_in_review_and_report_only_for_its_draft(self):
+        from harness.package import markdown
+        from contextlib import closing
+        with TemporaryDirectory() as root, closing(Harness(Path(root) / "run.sqlite")) as h:
+            h.initialize({"schema_version": 1, "project_id": "device", "values": {
+                "product": "Recorder", "audience": "sales teams", "goal": "validate paid use",
+                "price": PRICE,
+            }})
+            brief = "一条中文标题，最多六个字，必须包含「录音」，不报价。"
+            h.start("title", "handoff", goal="标题", brief=brief)
+            p = snapshot(h.step("title", Draft("会议记录一直在身边")), [])
+            self.assertEqual(p["status"], "needs_quality_review")
+            self.assertIn(brief, markdown(p))
+            self.assertNotIn(brief, markdown(p, concise=True))
+            self.assertEqual({c["name"] for c in p["quality"]["items"][0]["checks"] if not c["ok"]},
+                             {"required_literal", "character_limit"})
+            h.start("second", "handoff", goal="标题", brief=brief)
+            p = snapshot(h.step("second", Draft("随手录音")), [])
+            self.assertEqual(p["status"], "ready_for_internal_review")
+
+    def test_no_quote_and_implied_promotions(self):
+        for brief in ("不报价", "不要报价。", "暂不报价，请约演示。", "Do not quote a price."):
+            p = review("Our price is 12.99 USD per seat per month.", "跟进邮件", brief)
+            self.assertIn("omit_price", [c["name"] for c in p["quality"]["items"][0]["checks"] if not c["ok"]])
+        for claim in ("首月零元试用", "团队专享终身免订阅费", "一次买断终身可用"):
+            self.assertEqual(review(claim, "标题", "不要承诺优惠")["status"], "needs_quality_review")
+        self.assertEqual(review("不提供零元试用", "标题", "说明限制")["status"], "ready_for_internal_review")
+
+    def test_body_only_respects_explicit_format(self):
+        body = "Support managers can flag tickets manually. Book a demo?"
+        for brief in ("只写英文邮件正文，不要主题。", "Body only."):
+            p = review(body, "跟进邮件", brief)
+            self.assertEqual(p["quality"]["items"][0]["status"], "pass")
+            p = review("Subject: Demo\n" + body, "跟进邮件", brief)
+            self.assertEqual(p["status"], "needs_quality_review")

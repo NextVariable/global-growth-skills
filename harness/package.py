@@ -191,6 +191,7 @@ def snapshot(state, receipts):
         "execution": state["execution"],
         "status": status,
         "scope": state["plan"],
+        **({"draft_brief": state["draft_brief"]} if state.get("draft_brief") else {}),
         **({"draft_focus": state["draft_focus"]} if state.get("draft_focus") else {}),
         "context": {
             **state["context"],
@@ -289,6 +290,8 @@ def markdown(package, *, concise=False):
         for key, hint in (("budget_limit", "Reconcile the budget and all additional charges."),
                           ("word_limit", "Check the requested word count."),
                           ("character_limit", "Check the requested character count."),
+                          ("required_literal", "Check the required wording."),
+                          ("body_only", "Remove the subject line."),
                           ("omit_price", "Remove monetary amounts as requested."),
                           ("commercial_terms", "Confirm promotional and refund terms."),
                           ("capability_review", "Confirm the claimed automation."),
@@ -311,6 +314,8 @@ def markdown(package, *, concise=False):
     for field in ("product", "market", "audience", "goal", "budget"):
         if field in context["values"]:
             lines.append(f"- **{field}** · {_text(_field_value(context['values'][field]))}")
+    if package.get("draft_brief"):
+        lines.append(f"- **Draft brief** · {_text(package['draft_brief'])}")
     lines += ["", *[f"- `{t['stage']}` · {t['status']}" for t in package["tasks"]], ""]
     if package["decision_review"]["status"] == "required":
         lines += [
