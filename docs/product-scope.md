@@ -1,43 +1,30 @@
-# Product Scope — Global Growth Skills / Global GTM Harness
+# Global Growth Skills · Product scope
 
-Status: **Development frozen · maintenance mode.** V1.0.0 is the stable
-release. V1.1 real-model acceptance ended in **FAIL** and PR #3 remains
-**Draft / Blocked**. [Current release status and evidence](maintenance.md)
+Five independently installable Agent Skills help teams take a product to an international market. Start with the question a team has to answer this week. A decision, a short draft or a calculation can be the entire deliverable.
 
-## Product position
+## Which part should I use?
 
-Global Growth Skills is five independently installable Agent Skills for
-international go-to-market work. Each Skill keeps its own repository,
-installation unit and version.
+| Task | Start here | What to check |
+|---|---|---|
+| Choose an initial market and customer | GTM Strategy | Who can you reach, what would they replace, and what evidence would reverse the decision? |
+| Explain value | Growth Content | Can the audience use every promised feature today? |
+| Reach prospective customers | Launch & Acquisition | Which channel fits the available time, budget and capacity? |
+| Support first use and purchase | Sales & Retention | What action demonstrates value, and which terms have been approved? |
+| Decide whether to continue | Growth Experiments | Who had time to complete the task, what was counted and what would stop the test? |
 
-Global GTM Harness is the optional local system that coordinates research and
-planning across the five Skills.
+[Choose and install one Skill](../README.md#quick-start) · [Worked hardware example](../examples/ai-recorder.md) · [Capability details](capabilities.md)
 
-**Official positioning: AI-native GTM Research & Planning Harness.**
+For a second task, pass on the relevant facts, uncertainties and approved decisions in [plain text](../handoff-example.md). Each Skill has its own source, installation unit and version. This repository pins those versions in a [catalog](../catalog.json).
 
-### Core workflow
+### When to use the optional GTM Harness
 
-Product Context → Market Research → ICP & Positioning → Acquisition → Sales &
-Retention → Growth Experiments → GTM Package
+Use the local workflow when you need saved decisions, source review, selective updates or recovery after interruption. For example, an approved price change can require a new quote while a headline that explicitly omits price remains usable. Only selected stages run. The operator reviews the result before external use.
 
-### Core value
+## Maintenance scope
 
-1. Traceable evidence and source provenance.
-2. Business decisions that stay consistent across Skills.
-3. An executable international growth plan.
-4. A persistent, resumable run record.
-5. Shared context that can be reused across handoffs.
-
-The product does **not** claim automated customer acquisition, automated deal
-closing or automatic revenue lift.
-
-## In scope (frozen)
-
-- Stable V1.0.0: versioned catalog, installer, local Harness, schemas, evidence
-  review, five pinned Skill revisions and a release gate.
-- Unreleased V1.1 draft: multi-source research (GitHub, Hacker News, operator-captured public
-  web), evidence versus signal grading, nine-area GTM decision brief, GTM
-  package enhancements, host contract, cost telemetry, benchmark framework.
+- Current maintenance on `main` covers the catalog, installer, workflow reliability, examples and documentation.
+- [v1.0.0](v1.0.0-release.md) is the reproducible release. Its tests describe that version.
+- V1.1 failed acceptance. [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) remains Draft / Blocked. [Decision and evidence](maintenance.md)
 
 ## Out of scope / non-goals
 
