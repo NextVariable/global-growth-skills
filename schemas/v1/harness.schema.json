@@ -852,6 +852,9 @@
             }
           }
         },
+        "draft_brief": {
+          "type": "string", "minLength": 1, "maxLength": 2000
+        },
         "draft_focus": {
           "enum": ["landing-page", "pricing-page", "copy", "follow-up-email"]
         },

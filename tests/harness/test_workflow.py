@@ -216,3 +216,47 @@ class WorkflowTests(unittest.TestCase):
         self.addCleanup(restored.close)
         self.assertEqual(restored.status("old")["workflow_version"], 1)
         self.assertEqual(len(restored.status("old")["tasks"]), 2)
+
+
+class BriefTests(unittest.TestCase):
+    def test_independent_drafts_survive_reopen_and_price_change(self):
+        with TemporaryDirectory() as root:
+            db = Path(root) / "runs.sqlite"
+            title = "一条中文标题，最多十个字，不报价。"
+            email = "Write a follow-up email with the current price."
+            with closing(Harness(db)) as h:
+                h.initialize(PROJECT)
+                h.start("all", goal="完整 GTM")
+                for _ in range(5):
+                    previous = h.step("all", FixtureAdapter())
+                h.start("title", goal="标题", brief=title)
+                h.start("email", goal="跟进邮件", brief=email)
+                self.assertEqual(h.status("all"), previous)
+            with closing(Harness(db)) as h:
+                for run, brief in (("title", title), ("email", email)):
+                    req, = h._claim(run, "fixture", False, False, preview=True)[2]
+                    self.assertEqual(req["draft_brief"], brief)
+                    self.assertEqual(req["context"]["goal"], PROJECT["values"]["goal"])
+                    self.assertEqual("price" in req["context"], run == "email")
+                    state = h.step(run, FixtureAdapter())
+                    self.assertEqual(state["draft_brief"], brief)
+                self.assertEqual(h.status("all"), previous)
+                h.update({"price": {**PROJECT["values"]["price"], "amount_minor": 3000}})
+                self.assertEqual(h.status("title")["tasks"][0]["status"], "succeeded")
+                self.assertEqual(h.status("email")["tasks"][0]["status"], "queued")
+                self.assertEqual(h.status("title")["draft_brief"], title)
+                h.update({"goal": "a genuinely different market objective"})
+                self.assertEqual(h.status("title")["tasks"][0]["status"], "queued")
+
+    def test_brief_is_immutable_and_scoped_to_one_draft(self):
+        with TemporaryDirectory() as root, closing(Harness(Path(root) / "run.sqlite")) as h:
+            h.initialize(PROJECT)
+            for goal, brief in (("完整 GTM", "a"), ("标题", "  "), ("标题", "a" * 2001),
+                                ("落地页和渠道", "a"), ("标题和跟进邮件", "a")):
+                with self.assertRaises(HarnessError):
+                    h.start("invalid", goal=goal, brief=brief)
+            self.assertEqual(h.db.execute("SELECT count(*) FROM runs").fetchone()[0], 0)
+            for _ in range(2):
+                h.start("title", goal="标题", brief="one headline")
+            with self.assertRaises(HarnessError):
+                h.start("title", goal="标题", brief="two headlines")

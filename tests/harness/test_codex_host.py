@@ -162,6 +162,18 @@ class CodexHostTests(unittest.TestCase):
         self.assertNotIn("页面", prompt)
         self.assertNotIn("retention.", prompt)
 
+    def test_email_brief_controls_format_without_changing_the_project_goal(self):
+        req = dict(self.request, stage="sales", artifact_kind="sales-plan",
+                   draft_focus="follow-up-email", draft_brief="只写正文，不报价。",
+                   context={"goal": "Qualify consulting teams"})
+        prompt, _, _, selection = handoff(self.checkout, req)
+        self.assertIn("Qualify consulting teams", prompt)
+        self.assertIn(req["draft_brief"], prompt)
+        self.assertIn("Omit the subject", prompt)
+        self.assertNotIn("Write a subject", prompt)
+        self.assertIn("Omit pricing", prompt)
+        self.assertEqual(selection["included"], ["SKILL.md"])
+
     def test_reads_pinned_blob_over_worktree(self):
         prompt, schema, digest, selection = handoff(self.checkout, self.request)
         self.assertIn("Original pins", prompt)
