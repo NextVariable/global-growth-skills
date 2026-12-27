@@ -31,8 +31,6 @@ def load_catalog(path=ROOT / "catalog.json"):
     names = [item["skill"] for item in entries]
     if len(entries) != 5 or len(set(names)) != 5:
         raise ValueError("catalog must contain five distinct skills")
-    if len({item["repository"] for item in entries}) != 5:
-        raise ValueError("each skill must have its own repository")
     for item in entries:
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", item["skill"]):
             raise ValueError("invalid skill identifier")
@@ -42,6 +40,10 @@ def load_catalog(path=ROOT / "catalog.json"):
             raise ValueError("revision must be a full commit SHA")
         if item["path"] != f"skills/{item['skill']}":
             raise ValueError("unexpected install path")
+    if {item["repository"] for item in entries} != {"https://github.com/NextVariable/global-growth-skills"}:
+        raise ValueError("expected the Global Growth Skills repository")
+    if len({item["revision"] for item in entries}) != 1:
+        raise ValueError("all five paths must use the same snapshot")
     return entries
 
 
@@ -81,9 +83,15 @@ def fetch(item, checkout):
     # Keep this outside the downloaded tree so a repository cannot supply hooks.
     hooks = checkout.parent / (checkout.name + "-trusted-empty-hooks")
     hooks.mkdir()
+    # Use Git objects, never uncommitted files. Shallow clones can fetch the pin.
+    origin = item["repository"] + ".git"
+    if item["repository"] == "https://github.com/NextVariable/global-growth-skills" and (ROOT / ".git").exists():
+        if subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", item["revision"] + "^{commit}"],
+                          capture_output=True, timeout=10).returncode == 0:
+            origin = ROOT.as_uri()
     commands = [
         ["git", "init", "--quiet", str(checkout)],
-        ["git", "-C", str(checkout), "remote", "add", "origin", item["repository"] + ".git"],
+        ["git", "-C", str(checkout), "remote", "add", "origin", origin],
         [
             "git",
             "-C",
@@ -137,8 +145,18 @@ def install(entries, dest, fetcher=fetch):
     installed = []
     with tempfile.TemporaryDirectory(prefix="growth-skills-") as temp:
         sources = []
+        checkouts = {}
         for index, item in enumerate(entries):
-            source = fetcher(item, Path(temp) / str(index))
+            key = item["repository"], item["revision"]
+            if key not in checkouts:
+                checkout = Path(temp) / str(index)
+                source = fetcher(item, checkout)
+                checkouts[key] = checkout
+            else:
+                checkout = checkouts[key]
+                source = checkout / item["path"]
+            if not source.resolve().is_relative_to(checkout.resolve()):
+                raise ValueError("install source escapes checkout")
             if not (source / "SKILL.md").is_file() or not (source / "LICENSE").is_file():
                 raise ValueError(f"incomplete skill package: {item['skill']}")
             if source.is_symlink() or any(path.is_symlink() for path in source.rglob("*")):

@@ -66,12 +66,12 @@ python -m harness --db "$db" export reply
 
 ## Codex 宿主
 
-从已有 SQLite 项目开始。可用 `prepare-pins DEST` 把固定版本下载到新目录，再用 `--checkouts-dir DEST` 调用。已有克隆也可用 `--checkout` 指定，必须包含 catalog 对应的提交对象。
+从已有 SQLite 项目开始。在包含固定提交的主仓根目录可直接用 `--checkouts-dir .`。也可以用 `prepare-pins DEST` 将五项共用的固定版本下载一次到 `DEST/shared`，再用 `--checkouts-dir DEST`。旧的分阶段目录布局和 `--checkout` 参数仍受支持，所用目录必须包含对应运行锁定的提交对象。
 
 ```sh
 python -m harness --db "$db" start model-demo --execution model --stages strategy launch
 python -m harness --db "$db" resume model-demo --model YOUR_AVAILABLE_CODEX_MODEL \
-  --checkout "strategy=$strategy_repo" --checkout "launch=$launch_repo" --timeout 180
+  --checkouts-dir . --timeout 180
 ```
 
 Codex CLI 必须已经认证。Harness 从固定 Git 对象读取 `SKILL.md`、Markdown 参考和模板。先核对完整文档清单与大小，再读取入选文件的正文。每个阶段固定发送 `SKILL.md`。指定稿件时只带相关参考文件，例如定价页另读页面与对比，短文案和跟进邮件无需附加参考。完整阶段则按阶段关键词选择参考和模板。按 UTF-8 字节计算预算，默认 60 KB，完整包上限 180 KB。提示词会列出被省略的文件，回执记录 `prompt_bytes`、`skill_document_bytes` 和 `skill_package_bytes`。调用在独立临时目录中执行，仅使用随请求传入的项目说明与固定版本资料。宿主为只读，禁用 shell、shell 快照、统一执行、插件、MCP 和 Web Search，无审批升级。代码检查宿主是否报告被禁用的工具活动。回执保留文档摘要、请求模型、宿主完成事件、收到的 token 计数和耗时。缺失 token 与实际货币费用按未知处理。
@@ -101,7 +101,7 @@ python -m harness --db "$db" export public --format json > "$work/gtm-package.js
 若 Codex 不可用，用 `start manual --execution handoff --stages strategy launch` 创建手工运行。请将下列输出与结果文件放到仓库外已有的工作目录。
 
 ```sh
-python -m harness --db "$db" handoff manual --checkout "strategy=$strategy_repo" > "$work/request.json"
+python -m harness --db "$db" handoff manual --checkouts-dir . > "$work/request.json"
 python -m harness --db "$db" step manual --results "$work/results.json"
 ```
 

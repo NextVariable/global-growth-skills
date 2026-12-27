@@ -24,6 +24,7 @@ from harness.gateway import Gateway  # noqa: E402
 from harness.orchestrator import Harness  # noqa: E402
 from harness.package import snapshot  # noqa: E402
 from harness.provenance import format_money  # noqa: E402
+from harness.pins import stage_checkouts  # noqa: E402
 from harness.registry import ROLES  # noqa: E402
 
 
@@ -163,7 +164,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--mode", choices=("fixture", "reference", "model", "all"), default="fixture")
     parser.add_argument("--model", help="Codex model name; required for --mode model")
-    parser.add_argument("--checkouts", help="directory with per-stage Skill checkouts")
+    parser.add_argument("--checkouts", help="shared Git checkout, prepare-pins output, or legacy per-stage checkouts")
     parser.add_argument("--report", required=True)
     args = parser.parse_args(argv)
 
@@ -174,10 +175,7 @@ def main(argv=None):
             raise SystemExit("Codex CLI is not installed; refusing to fabricate model results")
         if not args.checkouts:
             raise SystemExit("--checkouts is required for real model evaluation")
-        checkouts = {
-            stage: Path(args.checkouts) / stage
-            for stage in ROLES
-        }
+        checkouts = stage_checkouts(args.checkouts)
         missing = [str(path) for path in checkouts.values() if not path.is_dir()]
         if missing:
             raise SystemExit("missing Skill checkouts: " + ", ".join(missing))

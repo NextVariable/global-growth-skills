@@ -14,7 +14,7 @@ Five independently installable Agent Skills help teams take a product to an inte
 
 [Choose and install one Skill](../README.md#quick-start) · [Worked hardware example](../examples/ai-recorder.md) · [Capability details](capabilities.md)
 
-For a second task, pass on the relevant facts, uncertainties and approved decisions in [plain text](../handoff-example.md). Each Skill has its own source, installation unit and version. This repository pins those versions in a [catalog](../catalog.json).
+For a second task, pass on the relevant facts, uncertainties and approved decisions in [plain text](../handoff-example.md). Each [Skill directory](../skills/) is self-contained. The [catalog](../catalog.json) pins all five to one source commit for reproducible installs.
 
 ### When to use the optional GTM Harness
 

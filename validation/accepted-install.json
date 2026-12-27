@@ -1,11 +1,11 @@
 {
-  "recorded_at_utc": "2026-12-26T14:58:37.968195+00:00",
-  "source": "Five remote candidate revisions via default Git installer",
+  "recorded_at_utc": "2026-12-27T13:57:12.893427+00:00",
+  "source": "global-growth-skills pinned Git checkout, independently and together. Also verified skills CLI 1.12.2 local installs against the same 61 files.",
   "destination": "fresh temporary directory",
   "skills": [
     {
       "skill": "global-gtm-strategy-skill",
-      "revision": "44a0735f1e25c3da33cc085f9f5be8b1fe28b187",
+      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
       "files": 22,
       "format_check": "passed",
       "file_sha256": {
@@ -35,7 +35,7 @@
     },
     {
       "skill": "global-growth-content",
-      "revision": "14f1bc3cca917c751d140a074dc1fcc0f91f670e",
+      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
       "files": 12,
       "format_check": "passed",
       "file_sha256": {
@@ -55,7 +55,7 @@
     },
     {
       "skill": "global-launch-acquisition",
-      "revision": "ec07552e97b385a098764fb3038ccee5dbbd1bbf",
+      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
@@ -72,7 +72,7 @@
     },
     {
       "skill": "global-sales-retention",
-      "revision": "f7f9fd258e23201a77d4e85ea606b8ababd941a6",
+      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
@@ -89,7 +89,7 @@
     },
     {
       "skill": "global-growth-experiments",
-      "revision": "5c81f26e4c4c12477f88c513306f28f431cb5de5",
+      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
@@ -106,5 +106,5 @@
     }
   ],
   "repeat_install_refused": true,
-  "limits": "Installation and local candidate parity. No live business outcomes tested."
+  "limits": "Local installation parity and overwrite protection. Historical installation records are in pre-monorepo-install.json."
 }

@@ -14,7 +14,7 @@ from .contracts import HarnessError, digest
 from .gateway import Gateway
 from .orchestrator import Harness
 from .package import markdown, snapshot
-from .pins import prepare_pins
+from .pins import prepare_pins, stage_checkouts
 from .registry import ROLES
 from .web_research import PROVIDER as WEB_PROVIDER
 
@@ -126,7 +126,7 @@ def main():
             )
         if name in {"step", "resume", "handoff"}:
             command.add_argument(
-                "--checkouts-dir", type=Path, help="directory with Skill repos named by stage"
+                "--checkouts-dir", type=Path, help="shared Git checkout, prepare-pins output, or legacy per-stage repositories"
             )
             command.add_argument("--checkout", action="append", default=[], metavar="STAGE=DIR")
         if name in {"step", "resume"}:
@@ -149,7 +149,7 @@ def main():
             return 0 if result["ok"] else 2
         if getattr(args, "checkouts_dir", None):
             args.checkout = [
-                f"{stage}={args.checkouts_dir / stage}" for stage in ROLES
+                f"{stage}={path}" for stage, path in stage_checkouts(args.checkouts_dir).items()
             ] + args.checkout
         if args.command != "init" and not Path(args.db).is_file():
             raise HarnessError("initialize a project first")
