@@ -4,6 +4,8 @@ The current workflow is on `main`. [V1.0.0](https://github.com/NextVariable/glob
 
 ## Unreleased
 
+- 五个 Skill 的源码迁入 `skills/`，安装名与调用名不变。安装器与可选 Harness 共用一份固定源码。见[原仓快照与回退](docs/upgrading.md)。
+
 - 单份稿件可使用 `start --goal 标题 --brief "一条中文标题，不报价。"`。同一项目的其他稿件保留原任务要求和检查点。旧运行和数据库格式保持兼容。
 - 单封邮件支持只交正文。修复“不报价”的依赖和复核行为，提示检查零元试用、免订阅费、终身使用等承诺及明确指定的必含词。
 

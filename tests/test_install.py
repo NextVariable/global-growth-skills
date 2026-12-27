@@ -1,9 +1,11 @@
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
 import tempfile
 import unittest
 import subprocess
+import shutil
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/install.py"
 SPEC = importlib.util.spec_from_file_location("installer", SCRIPT)
@@ -29,6 +31,47 @@ def fake_fetch(item, checkout):
 
 
 class InstallerTests(unittest.TestCase):
+    def test_shared_snapshot_preserves_five_independent_installations(self):
+        catalog = INSTALLER.load_catalog()
+        record = INSTALLER.validate_install_record(
+            catalog, INSTALLER.ROOT / "validation/accepted-install.json"
+        )
+        expected = {s["skill"]: s["file_sha256"] for s in record["skills"]}
+        names = {s["skill"] for s in catalog}
+        self.assertEqual({p.parent.name for p in (INSTALLER.ROOT / "skills").glob("*/SKILL.md")}, names)
+        calls = []
+
+        def checkout(item, path):
+            calls.append(item["revision"])
+            shutil.copytree(INSTALLER.ROOT / "skills", path / "skills", symlinks=True)
+            return path / item["path"]
+
+        with tempfile.TemporaryDirectory() as temp:
+            for selection in [None, *([name] for name in sorted(names))]:
+                dest = Path(temp) / (selection[0] if selection else "all")
+                calls.clear()
+                chosen = INSTALLER.select(catalog, selection)
+                INSTALLER.install(chosen, dest, checkout)
+                self.assertEqual(calls, [catalog[0]["revision"]])
+                self.assertEqual({p.name for p in dest.iterdir()}, set(selection or names))
+                for unit in dest.iterdir():
+                    paths = {p.relative_to(unit).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+                             for p in unit.rglob("*") if p.is_file()}
+                    self.assertEqual(paths, expected[unit.name])
+                    header = (unit / "SKILL.md").read_text(encoding="utf-8").split("---", 2)[1]
+                    self.assertIn(f"name: {unit.name}", header.splitlines())
+                    self.assertIn(f"${unit.name}", (unit / "agents/openai.yaml").read_text(encoding="utf-8"))
+
+    def test_mixed_sources_and_revisions_rejected(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "catalog.json"
+            for field, value in (("repository", "https://github.com/NextVariable/old"), ("revision", "0" * 40)):
+                entries = INSTALLER.load_catalog()
+                entries[1][field] = value
+                path.write_text(json.dumps({"schema_version": 1, "skills": entries}), encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    INSTALLER.load_catalog(path)
+
     def test_acceptance_must_match_catalog_revision(self):
         entries = [fixture("one")]
         with tempfile.TemporaryDirectory() as temp:

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the five-repository catalog and offline installer behavior."""
+"""Validate the five-Skill catalog and offline installer behavior."""
 
 from pathlib import Path
 import re
@@ -16,6 +16,8 @@ def documentation_errors(root):
     files = [root / "README.md", root / "CONTRIBUTING.md"]
     files += list((root / "docs").rglob("*.md"))
     files += list((root / "examples").rglob("*.md"))
+    files += list((root / "skills").rglob("*.md"))
+    files += [root / "THIRD_PARTY_NOTICES.md"]
     for path in files:
         if not path.is_file():
             continue
@@ -25,7 +27,9 @@ def documentation_errors(root):
             if not target or re.match(r"^[a-z][a-z0-9+.-]*:", target, re.I):
                 continue
             resolved = (path.parent / target).resolve()
-            if not resolved.is_relative_to(root.resolve()) or not resolved.exists():
+            relative = path.relative_to(root)
+            scope = root / relative.parts[0] / relative.parts[1] if relative.parts[0] == "skills" else root
+            if not resolved.is_relative_to(scope.resolve()) or not resolved.exists():
                 errors.append(f"broken documentation link: {path.relative_to(root)} -> {target}")
     return errors
 
@@ -41,7 +45,7 @@ if __name__ == "__main__":
     if errors:
         print("\n".join(errors))
         sys.exit(1)
-    print(f"Catalog: {len(entries)} separate repositories")
+    print(f"Catalog: {len(entries)} independent Skills in one repository")
     sys.exit(
         subprocess.run(
             [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-v"], cwd=ROOT

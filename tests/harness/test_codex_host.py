@@ -291,3 +291,12 @@ class CodexHostTests(unittest.TestCase):
                 self.adapter.execute(self.request)
         self.assertEqual(self.adapter.last_receipt["error_code"], "timeout")
         self.assertIsNone(self.adapter.last_receipt["tokens"])
+
+    def test_shared_snapshot_and_legacy_checkout_resolution(self):
+        from harness.pins import stage_checkouts
+        from harness.registry import ROLES
+        self.assertEqual(stage_checkouts(self.checkout), dict.fromkeys(ROLES, self.checkout))
+        legacy = self.checkout / "pins"
+        self.assertEqual(stage_checkouts(legacy), {s: legacy / s for s in ROLES})
+        (legacy / "shared" / ".git").mkdir(parents=True)
+        self.assertEqual(stage_checkouts(legacy), dict.fromkeys(ROLES, legacy / "shared"))

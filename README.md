@@ -1,6 +1,6 @@
 # Global Growth Skills · 海外增长 Agent Skills
 
-用五个可独立安装的 Skill，帮出海团队选择首批客户、写清产品价值、验证获客渠道、跟进购买和复盘增长实验。
+一个仓库，五个可独立安装和调用的 Skill。帮出海团队选择首批客户、写清产品价值、验证获客渠道、跟进购买和复盘增长实验。
 
 Five standalone Agent Skills for international go-to-market work. Choose one by the decision you need to make. The local GTM Harness is optional.
 
@@ -12,17 +12,27 @@ Five standalone Agent Skills for international go-to-market work. Choose one by 
 
 | 现在要解决什么问题 | 独立 Skill 与源码 | 可以直接拿走的结果 |
 |---|---|---|
-| 先进入哪个市场，服务谁？ | [GTM Strategy](https://github.com/NextVariable/global-gtm-strategy-skill) | 首选客群、暂缓选项、关键反证与验证办法 |
-| 客户为什么愿意换掉旧做法？ | [Growth Content](https://github.com/NextVariable/global-growth-content-skill) | 一条标题、一页英文文案或带证据边界的定位 |
-| 预算和承接能力只够一条渠道，选哪条？ | [Launch & Acquisition](https://github.com/NextVariable/global-launch-acquisition-skill) | 渠道取舍、招募稿、费用与排期 |
-| 怎么推进试用、购买和续约？ | [Sales & Retention](https://github.com/NextVariable/global-sales-retention-skill) | 跟进邮件、购买条件、首次使用与续费计划 |
-| 这次结果值得追加投入吗？ | [Growth Experiments](https://github.com/NextVariable/global-growth-experiments-skill) | 可比的分母、观察窗口、继续或暂停的依据 |
+| 先进入哪个市场，服务谁？ | [GTM Strategy](skills/global-gtm-strategy-skill/SKILL.md) `$global-gtm-strategy-skill` | 首选客群、暂缓选项、关键反证与验证办法 |
+| 客户为什么愿意换掉旧做法？ | [Growth Content](skills/global-growth-content/SKILL.md) `$global-growth-content` | 一条标题、一页英文文案或带证据边界的定位 |
+| 预算和承接能力只够一条渠道，选哪条？ | [Launch & Acquisition](skills/global-launch-acquisition/SKILL.md) `$global-launch-acquisition` | 渠道取舍、招募稿、费用与排期 |
+| 怎么推进试用、购买和续约？ | [Sales & Retention](skills/global-sales-retention/SKILL.md) `$global-sales-retention` | 跟进邮件、购买条件、首次使用与续费计划 |
+| 这次结果值得追加投入吗？ | [Growth Experiments](skills/global-growth-experiments/SKILL.md) `$global-growth-experiments` | 可比的分母、观察窗口、继续或暂停的依据 |
 
 ## Quick start
 
-The commands below preview and install Launch & Acquisition only. Reload your client and ask `$global-launch-acquisition` for one channel, a draft and a stopping rule. Share your audience, budget and constraints. Output can be written in the language of your market.
+以获客为例，选以下一种方式即可。单独使用时无需安装 Harness 或其他 Skill。
 
-以获客为例。使用 Git 和 Python 3.10+，在仓库根目录执行。第一条安装命令仅预览，第二条才写入。已有同名目录会受到保护。也可以按上表中各仓库的说明单独安装。
+**在当前项目安装一个 Skill**（需要 Node.js 和 Git）
+
+```sh
+npx skills add NextVariable/global-growth-skills --skill global-launch-acquisition --agent codex --copy
+```
+
+换用其他 Skill 时，把 `--skill` 后的名称替换为表中的调用名，去掉开头的 `$`。
+
+**按固定版本安装**（需要 Git 和 Python 3.10+）
+
+下面两条 Python 命令分别预览和安装。可在 `--only` 后列出多个名称，省略该选项则安装全部五个。已有同名目录会受到保护。[从旧仓库迁移或回退](docs/upgrading.md)
 
 ```sh
 git clone --branch main https://github.com/NextVariable/global-growth-skills.git
@@ -42,7 +52,7 @@ python3 scripts/install.py --dest ~/.agents/skills --only global-launch-acquisit
 只交草稿，不发布、不联系用户、不寄样。
 ```
 
-**只要一份稿件，做到这里就可以了。** 需要接着做时，把已确认的用户、限制、依据和未决问题交给下一个 Skill。[产品背景模板](templates/product-brief.md) · [手工交接示例](handoff-example.md) · [五个固定版本](catalog.json)
+**只要一份稿件，做到这里就可以了。** 需要接着做时，把已确认的用户、限制、依据和未决问题交给下一个 Skill。[产品背景模板](templates/product-brief.md) · [手工交接示例](handoff-example.md) · [固定版本清单](catalog.json)
 
 ## Optional GTM Harness
 
@@ -78,4 +88,4 @@ python -m harness --db "$db" export demo > "$work/gtm-package.md"
 
 `main` 提供日常维护版本。复现历史发布请使用 [v1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0)。V1.1 的 [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) 仍为 Draft / Blocked。
 
-[文档索引](docs/README.md) · [范围](docs/product-scope.md) · [维护记录](docs/maintenance.md) · [更新日志](CHANGELOG.md) · [升级与回退](docs/upgrading.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [MIT](LICENSE)
+[文档索引](docs/README.md) · [范围](docs/product-scope.md) · [维护记录](docs/maintenance.md) · [更新日志](CHANGELOG.md) · [升级与回退](docs/upgrading.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [MIT](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md)
