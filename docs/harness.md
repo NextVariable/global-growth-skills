@@ -12,7 +12,7 @@ flowchart LR
   State --> Gate["独立审批与 Mock 执行"]
 ```
 
-运行时只调度所选角色，并在所选节点之间检查上游完成状态。内容可单独用项目背景起草，获客可单独做渠道方案，销售不依赖获客。实验接收所选且已完成的上游产物。默认 `start` 维持旧双阶段兼容行为。五个固定 SHA 继续从合集安装目录清单读取，见[发布验收](../V1_RELEASE_READINESS.md)、[V1.0 发布说明](v1.0.0-release.md)与[Release Gate](../validation/release-gate-v1.0.0.json)。
+运行时只调度所选角色，并在所选节点之间检查上游完成状态。内容可单独用项目背景起草，获客可单独做渠道方案，销售不依赖获客。实验接收所选且已完成的上游产物。默认 `start` 维持旧双阶段兼容行为。五个 Skill 的路径和共用源码提交由 [catalog.json](../catalog.json) 指定。若要复现合仓前的流程，参阅 [v1.0.0 发布说明](v1.0.0-release.md)和[历史验收记录](../validation/release-gate-v1.0.0.json)。
 
 ### 同一项目，分别起草
 
@@ -96,7 +96,7 @@ python -m harness --db "$db" export public > "$work/gtm-package.md"
 python -m harness --db "$db" export public --format json > "$work/gtm-package.json"
 ```
 
-用 `status public` 查看进度和回执，用 `audit public` 检查来源和质量缺口。输入变化使用 `change`，再用 `resume` 更新受影响的草稿。用 `doctor` 检查本地运行环境。
+用 `status public` 查看进度和回执，用 `audit public` 检查来源和质量缺口。输入变化使用 `change`，再用 `resume` 更新受影响的草稿。在主线运行 `python -m harness --db "$db" doctor` 可检查本地运行环境。数据库应指向仓库外已有目录下的文件，不能把目录本身当作文件名。路径检查不创建文件，也不测试写权限或数据库内容。
 
 若 Codex 不可用，用 `start manual --execution handoff --stages strategy launch` 创建手工运行。请将下列输出与结果文件放到仓库外已有的工作目录。
 

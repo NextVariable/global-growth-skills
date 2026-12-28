@@ -8,6 +8,8 @@
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/validate.py
 ```
 
+完整 Git 检出会核对清单提交是否在当前历史中，并比对其 `skills/` 与 HEAD。浅克隆或源码包会显示 SKIP，发布前请在完整检出中复验。
+
 修改 Skill 时，先提交源码，再用第二笔提交将 `catalog.json` 五项统一指向前一笔源码提交的完整 SHA，实测全新目录单装、组合安装和拒绝覆盖，并据实更新 `validation/accepted-install.json`。推送两笔提交，使用 Merge Commit 合并，避免压缩或变基导致固定提交无法获取。仅修改文档时无需更新固定版本。
 
 安装代码改动应保留：默认只预览；全部下载完成再写目标；拒绝已有目录与符号链接安装单元；真实Git钩子隔离；完整保留方法和许可。为会破坏这些条件的失败路径增加测试。

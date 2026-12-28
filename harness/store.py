@@ -35,13 +35,26 @@ PRAGMA user_version = 1;
 """
 
 
-class Store:
-    def __init__(self, path):
-        path = Path(path).resolve()
-        if path.is_relative_to(ROOT) or any(
-            (p / ".git").exists() for p in path.parents
+def database_path(path):
+    """Resolve a possible project file without opening or creating it."""
+    try:
+        target = Path(path).expanduser().resolve()
+        if target.is_relative_to(ROOT) or any(
+            (parent / ".git").exists() for parent in target.parents
         ):
             raise HarnessError("keep the project database outside the repository")
+        if not target.parent.is_dir():
+            raise HarnessError("project database parent directory must exist")
+        if target.exists() and not target.is_file():
+            raise HarnessError("project database must be a regular file")
+    except (OSError, RuntimeError, ValueError) as exc:
+        raise HarnessError("cannot resolve project database path") from exc
+    return target
+
+
+class Store:
+    def __init__(self, path):
+        path = database_path(path)
         try:
             fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         except FileExistsError:
