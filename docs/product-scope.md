@@ -23,7 +23,7 @@ Use the local workflow when you need saved decisions, source review, selective u
 ## Maintenance scope
 
 - Current maintenance on `main` covers the catalog, installer, workflow reliability, examples and documentation.
-- [v1.0.0](v1.0.0-release.md) is the reproducible release. Its tests describe that version.
+- [v1.0.1](v1.0.1-release.md) is the current maintenance release. [v1.0.0](v1.0.0-release.md) and its results remain available for historical reproduction.
 - V1.1 failed acceptance. [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) remains Draft / Blocked. [Decision and evidence](maintenance.md)
 
 ## Out of scope / non-goals
@@ -58,14 +58,14 @@ A version may be released only when all of the following hold:
 2. CI is green on the exact release head.
 3. No open P0 (security or data integrity) or P1 (core GTM task blocked) defect.
 4. README, release notes and the runtime version string agree.
-5. All five Skill revisions resolve and install in a clean directory.
+5. The shared source commit resolves and all five Skills install in a clean directory.
 6. Evidence boundaries are recorded, and every unexecuted check is marked
    NOT TESTED with its reason.
 7. The Product Owner authorizes merge, tag and GitHub Release.
 
 ## Freeze rules
 
-- V1.0.0 remains the stable release. V1.1 stays frozen as a draft.
+- Maintain the released 1.0 line. V1.1 stays frozen as a draft.
 - Record outstanding issues in the maintenance backlog. Resuming V1.1
   requires explicit Product Owner authorization based on a real usage need.
 

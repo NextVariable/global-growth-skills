@@ -35,7 +35,7 @@ npx skills add NextVariable/global-growth-skills --skill global-launch-acquisiti
 下面两条 Python 命令分别预览和安装。可在 `--only` 后列出多个名称，省略该选项则安装全部五个。已有同名目录会受到保护。[从旧仓库迁移或回退](docs/upgrading.md)
 
 ```sh
-git clone --branch main https://github.com/NextVariable/global-growth-skills.git
+git clone --branch v1.0.1 https://github.com/NextVariable/global-growth-skills.git
 cd global-growth-skills
 python3 scripts/install.py --dest ~/.agents/skills --only global-launch-acquisition
 python3 scripts/install.py --dest ~/.agents/skills --only global-launch-acquisition --install
@@ -80,12 +80,13 @@ python -m harness --db "$db" export demo > "$work/gtm-package.md"
 
 ## Evidence
 
+- [新签涨价，CSV 导出暂停，还要招新吗？](validation/release-20261028/02-delivery-v2-current.md) 这次历史模拟演练保留了[原始任务](validation/release-20261028/00-request-and-routing.md)、[改价前草稿](validation/release-20261028/01-delivery-v1.md)和[核验范围](validation/release-20261028/03-impact-and-status.md)。可对照新老客户邮件及暂停转介的条件。没有真实客户触达或付款。
 - [AI 录音设备出海](examples/ai-recorder.md)是人工编写的教学示例，展示五个 Skill 分别能交付什么。
 - [硬件订阅文案历史对照](examples/ai-recorder.md#历史对照)保留了普通提示和 Skill 各自做得更好的地方，附两份旧稿和盲审记录。
 - [验收记录](validation/README.md)区分安装、离线回归与真实模型试用。商业采用、获客、转化及收入提升尚未验证。对外使用前请复核来源、授权和承诺。
 
 ## Versions and documentation
 
-当前维护版为 [v1.0.1](docs/v1.0.1-release.md)。`main` 提供日常维护版本。复现历史发布请使用 [v1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0)。V1.1 的 [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) 仍为 Draft / Blocked。
+[v1.0.1 正式版](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.1) 的[固定安装说明](docs/v1.0.1-release.md)可用于复现。需要[尚未发布的维护修复](CHANGELOG.md)时，把安装命令中的 `--branch v1.0.1` 换成 `--branch main`。复现历史发布请使用 [v1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0)。V1.1 的 [PR #3](https://github.com/NextVariable/global-growth-skills/pull/3) 仍为 Draft / Blocked。
 
 [文档索引](docs/README.md) · [范围](docs/product-scope.md) · [维护记录](docs/maintenance.md) · [更新日志](CHANGELOG.md) · [升级与回退](docs/upgrading.md) · [贡献](CONTRIBUTING.md) · [安全](SECURITY.md) · [MIT](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md)

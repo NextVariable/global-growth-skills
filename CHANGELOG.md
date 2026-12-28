@@ -2,6 +2,12 @@
 
 The current workflow is on `main`. [V1.0.0](https://github.com/NextVariable/global-growth-skills/releases/tag/v1.0.0) remains available. See the [maintenance record](docs/maintenance.md) for the blocked V1.1 candidate.
 
+## Unreleased
+
+- 在完整 Git 检出中校验安装清单的固定提交及其 `skills/` 内容。浅克隆与源码压缩包明确标记未执行的检查。
+- 统一 Harness 环境检查和实际数据库的路径规则，避免把其他 Git 仓库中的路径或目录本身误判为可用。
+- 区分正式版安装与主线修复，校正合仓前的版本说明，补充五个 Skill 联合演练的原始记录入口。
+
 ## [v1.0.1](docs/v1.0.1-release.md)
 
 - 修复历史内容审查记录中四份报告的链接，补充固定版本安装和回退说明。

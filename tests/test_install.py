@@ -11,6 +11,9 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/install.py"
 SPEC = importlib.util.spec_from_file_location("installer", SCRIPT)
 INSTALLER = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(INSTALLER)
+VALIDATE_SPEC = importlib.util.spec_from_file_location("validator", SCRIPT.with_name("validate.py"))
+VALIDATOR = importlib.util.module_from_spec(VALIDATE_SPEC)
+VALIDATE_SPEC.loader.exec_module(VALIDATOR)
 
 
 def fixture(name):
@@ -28,6 +31,59 @@ def fake_fetch(item, checkout):
     (source / "SKILL.md").write_text(item["skill"], encoding="utf-8")
     (source / "LICENSE").write_text("test license", encoding="utf-8")
     return source
+
+
+class PinnedSourceTests(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "source"
+        self.root.mkdir()
+        self.git("init", "--quiet")
+        self.skill = self.root / "skills/one/SKILL.md"
+        self.skill.parent.mkdir(parents=True)
+        self.skill.write_text("original", encoding="utf-8")
+        self.git("add", "skills")
+        self.git("commit", "-qm", "skill source")
+        self.pin = self.git("rev-parse", "HEAD")
+
+    def git(self, *args):
+        return subprocess.run([
+            "git", "-C", str(self.root), "-c", "user.name=Fixture",
+            "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgSign=false",
+            "-c", f"core.hooksPath={self.root.parent / 'empty-hooks'}", *args,
+        ], capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_pin_allows_later_docs_but_rejects_skill_drift(self):
+        (self.root / "README.md").write_text("guide", encoding="utf-8")
+        self.git("add", "README.md")
+        self.git("commit", "-qm", "guide")
+        self.assertIn("OK:", VALIDATOR.verify_pinned_skills(self.root, self.pin))
+        self.skill.write_text("changed", encoding="utf-8")
+        self.git("commit", "-qam", "changed skill")
+        with self.assertRaisesRegex(ValueError, "differs from HEAD"):
+            VALIDATOR.verify_pinned_skills(self.root, self.pin)
+
+    def test_full_history_requires_existing_reachable_commit_even_for_identical_trees(self):
+        with self.assertRaisesRegex(ValueError, "missing"):
+            VALIDATOR.verify_pinned_skills(self.root, "0" * 40)
+        with self.assertRaisesRegex(ValueError, "must be a commit"):
+            VALIDATOR.verify_pinned_skills(self.root, self.git("rev-parse", "HEAD:skills"))
+        linked = self.root.parent / "linked"
+        self.git("worktree", "add", "-q", "--detach", str(linked), self.pin)
+        self.assertIn("OK:", VALIDATOR.verify_pinned_skills(linked, self.pin))
+        self.git("commit", "--allow-empty", "-qm", "later metadata")
+        with self.assertRaisesRegex(ValueError, "not an ancestor"):
+            VALIDATOR.verify_pinned_skills(linked, self.git("rev-parse", "HEAD"))
+
+    def test_incomplete_sources_report_a_skip_without_using_a_parent_repository(self):
+        for archive in (self.root.parent / "unpacked", self.root / "nested"):
+            archive.mkdir()
+            self.assertIn("SKIP:", VALIDATOR.verify_pinned_skills(archive, "0" * 40))
+        self.git("commit", "--allow-empty", "-qm", "metadata")
+        shallow = self.root.parent / "shallow"
+        self.git("clone", "-q", "--depth=1", self.root.resolve().as_uri(), str(shallow))
+        self.assertIn("SKIP: shallow", VALIDATOR.verify_pinned_skills(shallow, self.pin))
 
 
 class InstallerTests(unittest.TestCase):

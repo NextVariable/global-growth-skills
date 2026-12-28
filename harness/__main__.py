@@ -16,6 +16,7 @@ from .orchestrator import Harness
 from .package import markdown, snapshot
 from .pins import prepare_pins, stage_checkouts
 from .registry import ROLES
+from .store import database_path
 from .web_research import PROVIDER as WEB_PROVIDER
 
 
@@ -34,15 +35,12 @@ def doctor(db):
         },
         {"check": "jsonschema", "ok": True, "detail": version("jsonschema")},
     ]
-    target = Path(db).expanduser().resolve()
-    checks.append(
-        {
-            "check": "database_path",
-            "ok": not str(target).startswith(str(Path.cwd().resolve()) + "/")
-            and target.parent.is_dir(),
-            "detail": str(target),
-        }
-    )
+    try:
+        target = database_path(db)
+    except HarnessError as exc:
+        checks.append({"check": "database_path", "ok": False, "detail": str(exc)})
+    else:
+        checks.append({"check": "database_path", "ok": True, "detail": str(target)})
     codex = shutil.which("codex")
     checks.append(
         {
@@ -61,7 +59,7 @@ def doctor(db):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--version", action="version", version=__version__)
-    parser.add_argument("--db", required=True, help="SQLite file outside this repository")
+    parser.add_argument("--db", required=True, help="SQLite file outside this project and all Git repositories")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("init").add_argument("project")
     commands.add_parser("prepare-pins").add_argument("directory")
@@ -151,7 +149,7 @@ def main():
             args.checkout = [
                 f"{stage}={path}" for stage, path in stage_checkouts(args.checkouts_dir).items()
             ] + args.checkout
-        if args.command != "init" and not Path(args.db).is_file():
+        if args.command != "init" and not database_path(args.db).is_file():
             raise HarnessError("initialize a project first")
         harness = Harness(args.db)
         if args.command == "init":
