@@ -3,6 +3,7 @@ import importlib.util
 import json
 from pathlib import Path
 import tempfile
+import sys
 import unittest
 import subprocess
 import shutil
@@ -84,6 +85,51 @@ class PinnedSourceTests(unittest.TestCase):
         shallow = self.root.parent / "shallow"
         self.git("clone", "-q", "--depth=1", self.root.resolve().as_uri(), str(shallow))
         self.assertIn("SKIP: shallow", VALIDATOR.verify_pinned_skills(shallow, self.pin))
+
+
+class FirstRunTests(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.dest = Path(folder.name) / "new project" / "skills"
+
+    def cli(self, *args):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), "--dest", str(self.dest), *args],
+            capture_output=True, text=True, timeout=20,
+        )
+
+    def test_preview_is_read_only_and_scoped_to_selection(self):
+        self.assertEqual(self.cli().returncode, 0)
+        self.assertFalse(self.dest.parent.exists())
+        existing = self.dest / "global-sales-retention"
+        existing.mkdir(parents=True)
+        (existing / "mine").write_text("keep")
+        self.assertEqual(self.cli("--only", "global-growth-content").returncode, 0)
+        conflict = self.cli()
+        self.assertEqual(conflict.returncode, 1)
+        self.assertIn("docs/upgrading.md", conflict.stderr)
+        self.assertNotIn("Add --install", conflict.stdout)
+        self.assertEqual((existing / "mine").read_text(), "keep")
+        self.assertEqual(list(self.dest.iterdir()), [existing])
+
+    def test_preview_detects_file_in_parent_path(self):
+        self.dest.parent.write_text("keep")
+        result = self.cli()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("not a directory", result.stderr)
+        self.assertEqual(self.dest.parent.read_text(), "keep")
+
+    def test_install_requires_full_option(self):
+        self.assertEqual(self.cli("--i").returncode, 2)
+        self.assertFalse(self.dest.exists())
+
+    def test_unknown_name_explains_chat_prefix(self):
+        result = self.cli("--only", "$global-sales-retention")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("without the $ prefix", result.stderr)
+        self.assertIn("global-growth-content", result.stderr)
+        self.assertFalse(self.dest.exists())
 
 
 class InstallerTests(unittest.TestCase):

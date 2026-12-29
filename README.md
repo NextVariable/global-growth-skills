@@ -20,7 +20,9 @@ Five standalone Agent Skills for international go-to-market work. Choose one by 
 
 ## Quick start
 
-以获客为例，选以下一种方式即可。单独使用时无需安装 Harness 或其他 Skill。
+一次只选一种安装方式。下面用硬件获客举例。若你从官网涨价案例过来，可直接[试写老客户邮件](#first-email)。无需安装 Harness 或其他 Skill。
+
+在终端运行安装命令。已有同名安装时，先看[更新与回退](docs/upgrading.md)，避免覆盖自己的修改。
 
 **在当前项目安装一个 Skill**（需要 Node.js 和 Git）
 
@@ -41,7 +43,7 @@ python3 scripts/install.py --dest ~/.agents/skills --only global-launch-acquisit
 python3 scripts/install.py --dest ~/.agents/skills --only global-launch-acquisition --install
 ```
 
-重新加载客户端，直接在 Codex 中输入以下需求。
+在 Codex 中重新打开目标项目，新建对话并输入 `$global-launch-acquisition`。确认能选中同名 Skill 后，把下面整段发到对话框。若找不到，检查项目下或用户目录下的 `.agents/skills/global-launch-acquisition/SKILL.md`，以及当前打开的项目是否正确。
 
 ```text
 使用 $global-launch-acquisition。我们有 8 台英文 AI 录音设备样机。
@@ -53,6 +55,27 @@ python3 scripts/install.py --dest ~/.agents/skills --only global-launch-acquisit
 ```
 
 **只要一份稿件，做到这里就可以了。** 需要接着做时，把已确认的用户、限制、依据和未决问题交给下一个 Skill。[产品背景模板](templates/product-brief.md) · [手工交接示例](handoff-example.md) · [固定版本清单](catalog.json)
+
+## First email
+
+**复现官网的老客户邮件** · [查看模拟情境](https://francis-site.pages.dev/projects/global-growth/)
+
+在一个没有同名安装的新项目中打开终端，运行下面这条命令，确认目标是当前项目的 `.agents/skills/global-sales-retention`。
+
+```sh
+npx skills add NextVariable/global-growth-skills --skill global-sales-retention --agent codex --copy
+```
+
+重新打开这个项目，在 Codex 新对话中选中 `$global-sales-retention`，输入下面整段。安装命令里不带 `$`，对话里要带。
+
+```text
+使用 $global-sales-retention。请给已付费的顾问团队写一封英文邮件。
+老客户每队每月仍付 20 美元，新签才是 30 美元。手动 CSV 导出暂停，旧文件仍可用，恢复时间未知。
+问对方下次交付是否必须导出新 CSV，若需要，问清用途和最晚需要时间。
+只给邮件正文，不索要客户机密，不请求转介绍，不发送。
+```
+
+核对结果时，看邮件有没有说明老客价格不变、区分旧文件和新导出、问清交付需求。不要承诺恢复时间。[与历史英文草稿对照](validation/release-20261028/02-delivery-v2-current.md)。单独试写邮件无需跑完整流程。
 
 ## Optional GTM Harness
 
