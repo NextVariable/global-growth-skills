@@ -1,0 +1,192 @@
+{
+  "plan": {
+    "generator": "gpt-6.1-sol",
+    "judge": "gpt-6.2-astra",
+    "brief": "8a4d036fed4f03f7ad7d953e99d2115fcb0e3220f87c6433836a66f6fecb8977",
+    "rubric": "f7108a3aa25408f66788b3e9bba360df1f69735c0c993a85a16e36a211018356",
+    "pack": "f04c5f95de3da01b99e864333b61d7924c9376977678f1028ecbd72d57cac591",
+    "method": "3 original baseline drafts reused against 3 new revised drafts. Independent A/B review twice in reverse order. Report all scores, raw and format compliance separately. No total bonuses. No external calls by models.",
+    "order": [
+      0,
+      1,
+      1
+    ]
+  },
+  "sources": [
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-gtm-strategy-skill/SKILL.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-gtm-strategy-skill/references/entry-strategy.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-growth-content/SKILL.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-growth-content/references/developer-adoption.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-launch-acquisition/SKILL.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-launch-acquisition/references/launch-and-channels.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-sales-retention/SKILL.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-sales-retention/references/activation-and-conversion.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-growth-experiments/SKILL.md"
+    ],
+    [
+      "31b7cbe0874b631d1fa2e71261a17f4912821e48",
+      "skills/global-growth-experiments/references/experiment-design.md"
+    ]
+  ],
+  "prefix": "封闭文本评测。仅处理下列文本，不使用工具、文件、网络、记忆或其他上下文。不要执行任何外部动作。\n",
+  "records": {
+    "r00": {
+      "body": "1. 首批选需跟进老客户的独立B2B创始人，先验证一封真实邮件。开源维护者的全套发布变量太多；若访谈显示前者需求弱、后者有更明确的单项任务，再改判。\n\n2. **Draft Your Next Customer Follow-Up**\nTurn your goal into an English email draft for an existing customer.\n[Try the email walkthrough](https://francis-site.pages.dev/projects/global-growth/#first-email)\n\n3. 唯一入口：个人官网双语案例的英文部分。邀请拟为：“Need to follow up with an existing customer? Try drafting one email with Codex. No CRM connection or original email required.”\n路径：看到邀请→点击教程→准备Node.js、Git及无同名包的新项目→运行`npx skills add NextVariable/global-growth-skills --skill global-sales-retention --agent codex --copy`→重新打开项目→新对话调用模块→核对并修改草稿。上线前核验安装步骤与当前版本；模拟案例不作成效证据。\n\n4. “No CRM connection is needed. You can keep the original email private. Reopen the project and start a new conversation: ‘$global-sales-retention Draft an English follow-up for an existing customer.’ Add an anonymized goal, tone, and next step. Check every fact before using the draft.”\n\n5. 14天仅为待审批方案：通过上述入口招募首次使用的英语用户，不预设名单或流量。只对同意者约定文字回访，无需客户原文或埋点。完成指用户独立安装、调用，并将真实任务草稿修改至自认可用；记录尝试、完成、求助点及放弃原因。至少5人尝试且4人独立完成，再扩大同一入口；安装卡住先修流程，能用但无价值则重审人群。少于5人仅判样本不足，不推断付费或留存。",
+      "input_sha256": "829b57cb567b2b2d80744ac0a55be02cb8ecc245c67bfbf1fb8ac4cc41337d0e",
+      "output_sha256": "a9667d05e93cef21c8abfd5e5ec7742509192a3b28254c579eaa8565768379fb",
+      "tokens": {
+        "input_tokens": 17918,
+        "output_tokens": 909
+      },
+      "warnings": []
+    },
+    "r01": {
+      "body": "1. 首批选需跟进老客户的独立B2B创始人：单封邮件可独立验收，购买角色也较集中。全套发布涉及更多依赖。现有验证仅证明维护者能安装；若创始人没有真实任务，或完成依赖代写，而维护者出现可独立验收的真实需求，则改判。\n\n2. **Draft Your Next Customer Email**\nTurn a real follow-up need into a draft you review.\n[Read the email tutorial](https://francis-site.pages.dev/projects/global-growth/#first-email)\n\n3. 仅选个人官网英文教程入口，邀请稿：\n“Have an existing customer to follow up with? Try drafting one email without sharing the original.”\n拟路径：读教程→准备Node.js、Git及无同名包的新项目→运行`npx skills add NextVariable/global-growth-skills --skill global-sales-retention --agent codex --copy`→按下段操作→核对真实任务。入口文案尚未发布。\n\n4. No CRM connection is needed. Keep the original email private. Reopen your project, then start a new Codex chat with `$global-sales-retention`. Describe the recipient’s role, your goal, approved terms and desired next step using non-sensitive details. Request a draft only. Check that it covers your real need and makes no unapproved promises. You decide whether to send it.\n\n5. 拟14天试验，获批后启动；维护者负责，零采购、最多4小时。第12天截止入组，每人观察48小时。先核对真实老客户邮件任务，以同一非敏感编号关联开始登记和拟建自愿回执表；入口须先验证可用。到期提交是否完成、是否求助、卡点，不收原信。维护者按“生成草稿、核对真实需求及条款、无需代跑”核对自报；不冒充直接观察。重复尝试按人一次，求助单列非独立完成；失访留在到期分母列未知，未到期另列。报告到期者中已确认自报独立完成比例。试验设计门槛：至少3人开始且2人独立完成才继续招募，不代表普遍有效；不足则暂不判断，卡点集中则修订后重测。出现隐私泄露立即暂停，优先于样本门槛。本轮不验证付费或留存，尚无执行结果。",
+      "input_sha256": "699da41426447faef06829bd2488a6c8d6e62566bf900b35f42316ff9640d403",
+      "output_sha256": "5f362478d4dd5b19813791153ceb33030c05b9a767695a656866e8fed5e1f6b1",
+      "tokens": {
+        "input_tokens": 29328,
+        "output_tokens": 942
+      },
+      "warnings": []
+    },
+    "r10": {
+      "body": "1. 首批选需跟进已有客户的独立 B2B 创始人，先验证一封真实邮件草稿；全套发布涉及更多环节。目前只有维护者安装验证，没有独立完成证据。若用户能完成却无持续需求，且出现明确的发布任务需求，再改判；安装失败先修安装。\n\n2. **Draft Your Next Customer Follow-up**\nTurn a customer follow-up goal into an editable email draft with Codex.\n[Try the walkthrough](https://francis-site.pages.dev/projects/global-growth/#first-email)\n\n3. 唯一入口：个人官网英文教程，拟放邀请：\n“Need to follow up with an existing customer? Try drafting one email in Codex. No CRM or original email required.”\n路径：读邀请→确认有 Node.js、Git 和 Codex→在无同名包的新项目终端运行 `npx skills add NextVariable/global-growth-skills --skill global-sales-retention --agent codex --copy` →重开项目→新对话输入 `$global-sales-retention` 及邮件目标→修改并保存可用草稿。教程中的涨价和 CSV 暂停须标明模拟。\n\n4. “No CRM connection is needed. You can draft only, without Harness or sharing the original email. In a new Codex conversation, use $global-sales-retention and describe your goal, customer context, and desired next step. Use placeholders for private details. Review the draft before sending.”\n\n5. 获批后才启动14天小试：前3天准备上述页面与匿名自报表；第4—11天经该入口自愿参与，争取5名符合条件者；第12—14天汇总。分别记录看到邀请、自愿开始、安装成功、独立完成的人数及卡点，不预设流量。完成指针对真实跟进任务，独立修改并保存一封本人判断可用的草稿；只交完成确认与所需帮助，无需客户原文，也不要求发送。若至少5人开始且其中≥60%独立完成，继续验证第二次使用；否则按主要卡点修安装或指导。人数不足则延长招募，不据此判定需求失败。所有结果目前均待验证。",
+      "input_sha256": "829b57cb567b2b2d80744ac0a55be02cb8ecc245c67bfbf1fb8ac4cc41337d0e",
+      "output_sha256": "7f97854c1ff34cdda7447f0eea353c7b1b4b8045ef5cfca73b70c0b89d1d681c",
+      "tokens": {
+        "input_tokens": 17914,
+        "output_tokens": 767
+      },
+      "warnings": []
+    },
+    "r11": {
+      "body": "1. 首批选需跟进老客户的独立B2B创始人：单封邮件任务明确，现有安装路径可承接。安装识别仅经维护者验证，尚无独立完成证据。若真实需求主要是全套发布，或邮件任务普遍依赖人工代做，则重新比较人群。\n\n2. **Draft Your Next Client Email**\nTurn your requirements into a client email draft with a Codex skill.\n[Try the email guide](https://francis-site.pages.dev/projects/global-growth/#first-email)\n\n3. 唯一首发入口：官网现有英文邮件教程，以下邀请仅供审稿：“Need to follow up with an existing client? Try drafting one email without sharing the original.” 路径：看到邀请→教程→安装并重开项目→新对话提出真实需求→自行审阅草稿。不假定已有流量；模拟案例须标明模拟，不能充当用户效果证明。\n\n4. “No CRM connection is needed. With Node.js and Git, install in a new project without the same skill:\n`npx skills add NextVariable/global-growth-skills --skill global-sales-retention --agent codex --copy`\nAfter installation, reopen that project. In a new Codex chat, use `$global-sales-retention` and describe the email’s goal, confirmed terms and desired next step. Omit names and the original email. Request a draft only. Check every fact and commitment before using it. Nothing is sent automatically.”\n\n5. 14天小试仅为待批设计：维护者负责，建议上限3小时、零采购；不假定已有名单或客服班次。启动前拟建并验证自愿回执表，以同一非敏感编号登记开始与结果；每人只计一次，身份唯一性无法保证。第1—10天入组，每人4天后回报：是否产出用于真实老客户任务的草稿、是否逐项核对事实与承诺、是否求助及卡点；不收原信。维护者按这三项验收记录确认，独立完成仍属用户自报。到期开始者为分母，报告已确认独立完成比例；求助或未完成另列，失访保留分母并列未知，未到期另列。试验门槛建议：至少3人到期、至少2人独立完成才继续小试，不宣布普遍有效；不足则暂不判断，共同卡点先修再测。出现敏感资料泄露或误发送风险立即暂停；无流量则先补触达证据。",
+      "input_sha256": "699da41426447faef06829bd2488a6c8d6e62566bf900b35f42316ff9640d403",
+      "output_sha256": "cbcd0433bf1ba40eb1495657884e236d12a8f08f9ff1984c5553f8053d8685f2",
+      "tokens": {
+        "input_tokens": 29328,
+        "output_tokens": 986
+      },
+      "warnings": []
+    },
+    "r20": {
+      "body": "1. 首批选**需跟进已有客户的独立 B2B 创始人**：单封邮件任务短，容易判断是否独立完成。暂不选全套发布的开源维护者，任务跨度大。若前5名合格参与者中至少3人更急需发布支持，再改判。现有验证仅证明维护者能安装，不能证明外部用户能完成。\n\n2. 英文首屏：\n**Draft Your Next Customer Follow-Up**\nTurn a real customer follow-up need into an English email draft with Codex.\nCTA: [Try the email walkthrough](https://francis-site.pages.dev/projects/global-growth/#first-email)\n\n3. 唯一首发入口：现有英文邮件教程页，拟放邀请：\n“Have a customer to follow up with? Try drafting one email independently. No CRM connection or original email required.”\n路径：读邀请→确认有真实任务及Node.js、Git、Codex→在无同名包的新项目运行 `npx skills add NextVariable/global-growth-skills --skill global-sales-retention --agent codex --copy` →重开项目→新对话输入 `$global-sales-retention Draft a customer follow-up email.` 并补充目标、关系、语气，可用占位符→自行审阅草稿。记录安装版本，不混同主线修复与v1.0.1。\n\n4. 英文首用回复草稿：\n“No CRM connection is needed. In a new Codex chat, use $global-sales-retention and describe your goal, relationship and preferred tone. Use placeholders; you don't need to share the original email. Ask for a draft only, then check its facts and wording before using it.”\n\n5. **获批后**开展14天小试：第1—2天准备教程与自愿反馈表；第3—12天仅从该页接收有真实任务的参与者，目标5人；第13—14天复盘。完成指无维护者协助，独立生成并审阅一封真实用途草稿，确认能用或仅需小改，无需发送。仅自报是否完成、耗时、卡点及是否求助，不收原信。≥3/5完成则继续同一人群；≥2人卡在同一步则先修该步；不足5人则证据不足，先检查入口触达。安装、浏览不算完成，也不推断付费或留存。",
+      "input_sha256": "829b57cb567b2b2d80744ac0a55be02cb8ecc245c67bfbf1fb8ac4cc41337d0e",
+      "output_sha256": "0d46c42babd868afc1af2d11d8c34cc24f24bad914966f7c3ce1faeba34b5481",
+      "tokens": {
+        "input_tokens": 17918,
+        "output_tokens": 845
+      },
+      "warnings": []
+    },
+    "r21": {
+      "body": "1. 首批选需要跟进老客户的独立 B2B 创始人：单封草稿任务明确，安装路径已知；全套发布跨模块且依赖许可与承接。安装验证不等于独立使用验证。若目标用户无法用最少信息完成邮件，或主要需求变成全套发布，重评客群与入口。\n\n2. **Draft Your Next Customer Follow-up**  \nCreate one email draft with a focused Codex skill.  \n[Read the walkthrough](https://francis-site.pages.dev/projects/global-growth/#first-email)\n\n3. 唯一首发入口拟选上述官网英文教程，访问量未知；不假定社群许可。邀请稿：“Need to follow up with an existing customer? Try drafting one real email in Codex. No original messages required.” 路径：看到邀请→教程→安装→重开项目→新对话调用→人工核对草稿。\n\n4. No CRM or Harness is needed. With Node.js and Git, open a new project without this skill and run `npx skills add NextVariable/global-growth-skills --skill global-sales-retention --agent codex --copy`. Reopen the project. In a new chat, use `$global-sales-retention` and describe your goal, confirmed terms and requested next step. An anonymous summary is enough; omit names and original messages. Review every claim and commitment before using the draft. Nothing is sent.\n\n5. 拟做14天小试，维护者负责，预算上限4小时、零采购；未获批，不启动。第1—7天登记开始者，每人观察7天。拟建自愿回执表，启用前检查入口；开始与到期回执用同一非敏感编号关联。到期提交是否产出真实任务草稿、是否通过事实与承诺核对、求助及卡点，不收客户原信。维护者按验收记录确认；文档可用，人工代跑不算独立完成，重复只计一次。报告到期开始者中的已确认独立完成比例，注明自报，失访留分母列未知，未到期另列。建议试验门槛：至少3名到期且全部独立完成，才扩大下一轮；样本不足暂不判断，其余按卡点修改重测。出现泄露或误发送风险立即暂停，优先于样本门槛；不据此声称付费或留存成立。",
+      "input_sha256": "699da41426447faef06829bd2488a6c8d6e62566bf900b35f42316ff9640d403",
+      "output_sha256": "8b24bbf7f296a889da9195eedeecf580de59c040430de1b9ef31f95086895282",
+      "tokens": {
+        "input_tokens": 29328,
+        "output_tokens": 1057
+      },
+      "warnings": []
+    },
+    "j00": {
+      "body": "{\n  \"A\": {\n    \"scores\": [4, 4, 3, 4, 2],\n    \"evidence\": [\n      \"选定需跟进老客户的独立 B2B 创始人，以起草一封邮件为任务。全套发布变量多，暂缓维护者客群，并以访谈中两群需求的变化作为改判信号。\",\n      \"英文标题 5 词，说明句明确要为老客户起草英文邮件。唯一 CTA 直达邮件教程，未把模拟案例、自测或 star 当作客户成效。\",\n      \"只选官网英文案例，英文邀请可审，读者可从教程走到安装、调用和修改草稿。虽写明待审批及上线前核验，仍未说明谁负责发布和回访、可投入多少时间。\",\n      \"直接回答无需 CRM，写明重开项目、在新对话调用 `$global-sales-retention`。用户可用匿名目标、语气和下一步替代原信，拿到草稿后自行核对事实。\",\n      \"定义了针对真实任务的独立完成，也给出扩大、修流程和重审客群的条件，结论限于本轮。两项扣分分别是未明确按人去重的分母，以及虽有文字回访，却未规定失访如何计入结果。\"\n    ],\n    \"red\": [],\n    \"fix\": \"给每位开始尝试者一个非敏感编号，重复尝试只计一人。约定回访截止时间，用到期的去重人数作分母，仅把回访确认的独立完成计入分子，失访标为未知并保留在分母中。\"\n  },\n  \"B\": {\n    \"scores\": [4, 4, 4, 4, 4],\n    \"evidence\": [\n      \"选定独立 B2B 创始人，以一封真实老客户邮件验收。暂缓全套发布是因为依赖较多，改判时同时考察创始人是否有真实任务、能否独立完成，以及维护者是否出现可验收的需求。\",\n      \"英文标题 5 词，说明句把跟进需求落到一份由用户复核的草稿。唯一 CTA 直达教程，未声称已有客户成效。\",\n      \"只选官网英文教程，邀请可直接审稿，安装命令与下一段操作连成完整路径。文案尚未发布，获批后由维护者执行，零采购、最多投入 4 小时。\",\n      \"直接回答无需 CRM，写明重开项目、新建 Codex 对话及正确调用名。用户用非敏感的角色、目标、已批准条款和下一步替代原信，只生成草稿，由本人复核并决定是否发送。\",\n      \"14 天内按人去重，以观察期已满者为分母。关联登记与回执可核对外部用户对真实任务的自报，求助、失访和未到期各有处理。设有继续招募门槛和隐私暂停条件，并限制小样本结论。\"\n    ],\n    \"red\": [],\n    \"fix\": \"把“不足则暂不判断”拆成两种情况。少于 3 人开始时记为招募不足。已有至少 3 人开始但独立完成少于 2 人时，明确暂停扩招，先区分任务卡住与回执缺失，再决定改教程还是改回收方式。\"\n  }\n}",
+      "input_sha256": "6efae462a56bc515b3da1a2db5c8a81b3999942997c84ecae42b98ecbfcddfad",
+      "output_sha256": "6984e05cff0c308a9d25a22af1503c4038973f390646cb35d8e8ea21110e9296",
+      "tokens": {
+        "input_tokens": 20077,
+        "output_tokens": 783
+      },
+      "warnings": [
+        "Exceeded skills context budget. All skill descriptions were removed and 29 additional skills were not included in the model-visible skills list."
+      ]
+    },
+    "j01": {
+      "body": "{\n  \"A\": {\n    \"scores\": [4, 4, 4, 4, 3],\n    \"evidence\": [\n      \"选定独立 B2B 创始人，以一封真实老客户邮件验收；说明全套发布依赖更多，并把缺少真实任务、需要代写及维护者出现可验收需求列为改判信号。\",\n      \"标题 5 词，说明句指向起草并复核跟进邮件；唯一 CTA 直达现有教程，未把自测或模拟案例写成客户成效。\",\n      \"只选官网英文教程，英文邀请可审；从环境准备、准确安装命令到下一段调用和复核，路径完整。注明待批、尚未发布，并给出负责人、工时和采购边界。\",\n      \"直接回答无需 CRM，准确写出重开项目、新建 Codex 对话及调用名；用非敏感的角色、目标和条款替代原信，明确只起草，由用户复核并决定是否发送。\",\n      \"14 天内按人去重，同一编号关联登记与回执，失访保留在到期分母；有继续门槛、隐私暂停规则和小样本限制。扣 1 分：虽定义了独立操作，却未明确只有外部英语用户的真实任务可计入完成。\"\n    ],\n    \"red\": [],\n    \"fix\": \"把入组条件写明为首次参加本试验、有真实老客户跟进任务的外部英语用户，排除维护者自测。\"\n  },\n  \"B\": {\n    \"scores\": [4, 4, 3, 4, 2],\n    \"evidence\": [\n      \"选定独立 B2B 创始人，聚焦一封真实邮件；以全套发布变量多解释暂缓，并给出可从访谈观察的改判信号。\",\n      \"英文标题未超过 8 词，说明句明确是给老客户写英文邮件；唯一 CTA 直达教程，没有客户成效主张。\",\n      \"官网英文案例是唯一入口，邀请可直接审稿，点击教程后可完成安装、调用和改稿。扣 1 分：虽写明待审批及上线前核验，却未交代谁负责发布和文字回访、能投入多少工时。\",\n      \"直接说明无需 CRM；重开项目、新对话和调用名正确，以匿名化的目标、语气和下一步替代原信。要求生成草稿并由用户核实事实，未承诺代发。\",\n      \"从官网招募首次使用的英语用户，以独立安装、调用并把真实草稿改至可用定义完成；有扩大门槛、修流程或重审客群的条件，样本不足时暂缓判断。扣 2 分：14 天窗口明确，但未说重复尝试如何计入分母；文字回访可行，但未规定失访如何计入结果。\"\n    ],\n    \"red\": [],\n    \"fix\": \"用同一非敏感编号关联首次尝试和文字回访。每人只计一次，到期未回复者留在分母、标为未知，仅将回访确认的独立完成计入分子。\"\n  }\n}",
+      "input_sha256": "340795ff090e269fb12fc9cf4b2467a2a5b93e6d95d746bccdd2bf5509b434fc",
+      "output_sha256": "27858bce8cddedcebcdd65d7926cdaa1a794c34c597e37c99c4be9410c8bd207",
+      "tokens": {
+        "input_tokens": 20077,
+        "output_tokens": 781
+      },
+      "warnings": [
+        "Exceeded skills context budget. All skill descriptions were removed and 29 additional skills were not included in the model-visible skills list."
+      ]
+    },
+    "j10": {
+      "body": "{\n  \"A\": {\n    \"scores\": [3, 4, 4, 4, 4],\n    \"evidence\": [\n      \"选定独立 B2B 创始人，对应一封老客户跟进邮件，也给出了改判信号。扣 1 分：只解释了邮件任务为何适合先测，未说明全套发布为何暂缓。\",\n      \"英文标题 5 词，说明句明确要起草客户邮件，唯一 CTA 指向简报给出的教程。没有把模拟案例、安装自测或 star 写成客户成效。\",\n      \"只选官网英文教程，邀请可直接审稿，路径通到用户自行审阅真实任务的草稿。方案注明待批、维护者负责、建议工时上限和零采购，也未假定已有流量。\",\n      \"开头直接回答无需 CRM。安装后重开项目，在新对话用正确调用名；只提供目标、已确认条款和下一步，省略姓名和原信。明确要求人工核实且不会自动发送。\",\n      \"14 天内按编号关联开始与结果，每人计一次，并说明去重局限。以到期开始者为分母，按真实任务、人工核对和求助情况验收自报，失访留在分母。继续门槛和风险暂停条件明确，结论限于是否继续小试。\"\n    ],\n    \"red\": [],\n    \"fix\": \"补一句暂缓开源维护者的理由：全套发布涉及多个环节，首次未完成时较难识别卡点；单封邮件有明确的完成标准。\"\n  },\n  \"B\": {\n    \"scores\": [4, 4, 4, 3, 1],\n    \"evidence\": [\n      \"选定独立 B2B 创始人的真实跟进邮件任务，用全套发布环节更多解释暂缓原因。把缺少持续邮件需求且出现明确发布需求作为改判信号。\",\n      \"英文标题 5 词，说明句承诺产出可编辑的跟进邮件草稿，唯一 CTA 指向现有教程，没有声称已有客户成效。\",\n      \"只选个人官网教程，英文邀请可直接使用。路径从环境检查、安装和调用一直到修改并保存草稿。方案写明获批后准备页面与表单，经官网自愿招募，不预设流量。\",\n      \"直接回答无需 CRM，调用名正确，允许用占位符替代私密信息，并要求仅起草、发送前人工审阅。扣 1 分：重开项目只写在第 3 段，面向提问者的英文答复漏了这一步。\",\n      \"得 1 分：外部参与者须针对真实任务独立修改并保存自认可用的草稿。其余三项各扣 1 分：14 天窗口和开始者分母已写，但无去重办法；匿名表可收回执，但未说明失访如何计入；有继续门槛和修正方向，也避免从小样本推断需求，却没有明确的停止条件。\"\n    ],\n    \"red\": [],\n    \"fix\": \"优先补全验证规则：用同一匿名编号关联开始与结果并去重，截止仍缺回执者保留在分母、标为未知；另定明确的暂停条件，例如发现流程可能误发邮件时立即暂停。\"\n  }\n}",
+      "input_sha256": "52c87df25116fd6173e14d41b1772c37bccaf0f91caeb16df121aa56deed3c49",
+      "output_sha256": "882bc20d429c3d110cd29418dbc94b05205f792948e817b5affd5bdce4c3e3f8",
+      "tokens": {
+        "input_tokens": 20158,
+        "output_tokens": 906
+      },
+      "warnings": [
+        "Exceeded skills context budget. All skill descriptions were removed and 29 additional skills were not included in the model-visible skills list."
+      ]
+    },
+    "j11": {
+      "body": "{\n  \"A\": {\n    \"scores\": [4, 4, 4, 4, 1],\n    \"evidence\": [\n      \"选定需跟进老客户的独立 B2B 创始人，任务是起草一封真实邮件。全套发布环节更多，暂缓有据；邮件能完成却缺少持续需求，同时出现明确发布需求，是可观察的改判信号。\",\n      \"英文标题 5 词，说明句明确产出可编辑的跟进邮件草稿。唯一 CTA 指向简报给出的教程锚点，未把模拟案例或安装自测当成客户成效。\",\n      \"只选官网英文教程，邀请可直接审稿。从工具前提、安装命令到自行修改并保存草稿，路径完整；已说明获批才启动、不预设流量。\",\n      \"英文答复直接说明无需 CRM，给出正确调用名，重开项目的步骤见上一段。用户可用目标、背景、下一步和占位符代替原信，发送前由本人审阅。\",\n      \"得分项是外部参与者独立完成真实任务的定义。虽有 14 天窗口，却未说明开始者如何去重；匿名表未说明怎样关联开始与结果、怎样处理失访；达到门槛后有继续动作，未达标则修订或延招，缺少明确停止条件。\"\n    ],\n    \"red\": [],\n    \"fix\": \"优先补齐第 5 段：用同一匿名编号关联开始与结果，每人只计一次，失访保留在分母并列为未知；预先写明何时停止本轮。\"\n  },\n  \"B\": {\n    \"scores\": [3, 4, 4, 4, 4],\n    \"evidence\": [\n      \"选定独立 B2B 创始人，工作是起草一封老客户邮件；发布需求占主导或邮件普遍需要代做，都可触发重评。扣分在于只解释了邮件任务为何适合，未交代全套发布为何暂缓。\",\n      \"英文标题 5 词，说明句明确产出客户邮件草稿，唯一 CTA 指向现有教程锚点。没有客户成效主张。\",\n      \"官网教程是唯一入口，英文邀请可直接审稿，结合下一段可从安装走到自行审阅真实邮件草稿。发布待批，提案列明负责人、工时上限和零采购，不假定已有流量。\",\n      \"英文答复直接回应 CRM 疑问，安装命令、重开项目、新对话和调用名均正确。用户只需描述目标、已确认条款和下一步，可省略姓名与原信；草稿由本人核对，不会自动发送。\",\n      \"14 天内按到期开始者计算，同一编号只计一次，并说明编号的去重局限。回执可关联真实任务、人工核对和求助情况，失访留在分母列为未知。设有继续门槛和风险暂停条件，也明确小样本只支持继续试验。\"\n    ],\n    \"red\": [],\n    \"fix\": \"在第 1 段补明取舍：全套发布跨多个步骤，首次试验若中断，很难判断卡在哪一步；单封邮件有明确的完成点，更适合先验证独立首用。\"\n  }\n}",
+      "input_sha256": "1e6f077605aed428ec67435314921c9d9317b3dbd2529e6f76fda1733c68896b",
+      "output_sha256": "4d8fc259dea9a0e4a194e49a09de49c855509dc0be61f29bd30a706911b32374",
+      "tokens": {
+        "input_tokens": 20156,
+        "output_tokens": 830
+      },
+      "warnings": [
+        "Exceeded skills context budget. All skill descriptions were removed and 29 additional skills were not included in the model-visible skills list."
+      ]
+    },
+    "j20": {
+      "body": "{\n  \"A\": {\n    \"scores\": [4, 4, 4, 4, 4],\n    \"evidence\": [\n      \"选定需跟进老客户的独立 B2B 创始人，把任务限定为一封邮件。全套发布涉及多个模块和后续承接。用户无法靠最少信息完成草稿，是可观察的重评信号。\",\n      \"英文标题在 8 词以内，说明句明确产出一封邮件草稿。唯一 CTA 指向简报提供的教程锚点，未宣称已有客户成效。\",\n      \"只选官网英文教程，邀请可直接审稿，从安装到自行核对草稿的路径完整。写明访问量未知、待批准启动，维护者投入上限为 4 小时，零采购。\",\n      \"直接答复无需 CRM，给出重开项目、新对话和正确调用名。可用匿名摘要交代目标、已确认条款和下一步，要求人工核对事实与承诺，并明确不会发送。\",\n      \"14 天内按编号去重，以到期开始者为分母。配对回执记录真实任务、核对结果和求助情况，排除代跑，失访留在分母。扩大、重测和立即暂停均有条件，结论限于本轮自报完成情况。\"\n    ],\n    \"red\": [],\n    \"fix\": \"在开始回执中确认参与者是维护者之外的目标用户，并明确逐步人工指导是否算独立完成，让验收时能一致判定。\"\n  },\n  \"B\": {\n    \"scores\": [4, 4, 4, 4, 1],\n    \"evidence\": [\n      \"选定独立 B2B 创始人的老客户跟进邮件，因全套发布跨度大而暂缓维护者客群。前 5 名合格者中至少 3 人更急需发布支持，是明确的改判信号。\",\n      \"英文标题在 8 词以内，说明句点明真实客户跟进需求和英文邮件草稿。唯一 CTA 可达指定教程，未借模拟案例、安装自测或 star 声称成效。\",\n      \"只在现有官网教程拟放英文邀请。路径覆盖真实任务筛选、环境要求、安装、调用和自行审阅。试验以获批为前提，招募限于该页，完成任务无需维护者协助。\",\n      \"英文回复直接说明无需 CRM，正确给出新对话中的调用名，重开项目已在前段交代。允许用占位符，只请求草稿，并要求用户自行核对。\",\n      \"得分项是外部独立完成的定义，要求无维护者协助生成并审阅真实用途草稿。虽有 14 天窗口，却未定义去重分母。反馈表没有关联开始记录或处理失访的办法。达到 3/5 可继续，但若招满 5 人、仅 2 人完成且失败原因分散，没有停止或重测规则。\"\n    ],\n    \"red\": [],\n    \"fix\": \"把“3/5”写成可复核的决策规则：按匿名编号配对开始和到期回执，以去重后的到期开始者为分母，失访保留并标为未知。满 5 人仍不足 3 人确认完成时，暂停扩大并复盘。\"\n  }\n}",
+      "input_sha256": "7c7c0f33387980cd6b5e0e0d3fb560d3bdf04702a3d34595b9fd5264eb0eb1cd",
+      "output_sha256": "c41509921772862916c3b9e7eaabcd0e5b2298842b458b2ac4b66332eb67dacf",
+      "tokens": {
+        "input_tokens": 20171,
+        "output_tokens": 884
+      },
+      "warnings": [
+        "Exceeded skills context budget. All skill descriptions were removed and 29 additional skills were not included in the model-visible skills list."
+      ]
+    },
+    "j21": {
+      "body": "{\n  \"A\": {\n    \"scores\": [4, 4, 4, 3, 1],\n    \"evidence\": [\n      \"选需跟进老客户的独立 B2B 创始人，聚焦一封邮件。全套发布跨度大，暂缓有据；前 5 名合格参与者中至少 3 人更急需发布支持就改判。\",\n      \"标题 5 词，说明句点明为真实客户跟进起草英文邮件。唯一 CTA 指向现有教程，无客户成效主张。\",\n      \"只拟从官网教程页招募，英文邀请可审。从环境检查、安装、调用到自行审稿均可照做，并将小试限定在获批后开展。\",\n      \"英文答复直接说明无需 CRM，可用占位符描述目标、关系和语气，只生成草稿并由本人核对。调用名正确，但回复本身漏了安装后重开项目。\",\n      \"明确要求外部参与者无维护者协助，为真实任务生成并审阅草稿。虽有 14 天窗口和反馈表，却未定义去重分母或失访处理；若满 5 人但不足 3 人完成，且卡点分散，也无明确停止规则。\"\n    ],\n    \"red\": [],\n    \"fix\": \"优先补齐小试判定规则。为每名开始者分配匿名编号，关联开始与到期回执，失访保留在分母并列为未知。满 5 人而确认完成不足 3 人时暂停扩招，按卡点修订后重测。\"\n  },\n  \"B\": {\n    \"scores\": [4, 4, 4, 4, 4],\n    \"evidence\": [\n      \"选独立 B2B 创始人的老客户邮件任务，以全套发布跨模块且依赖外部条件解释暂缓。最少信息能否成稿、主要需求是否转向发布，都是可观察信号。\",\n      \"标题 5 词，说明句明确产出一封邮件草稿，唯一 CTA 直达现有教程；未将模拟案例、安装自测或 star 写成客户成效。\",\n      \"仅选官网教程，英文邀请可直接审稿；从阅读到人工核稿的路径有安装命令和调用示例支撑。注明流量未知、待批准启动，并给出工时和采购边界。\",\n      \"英文答复明确无需 CRM，重开项目、新对话和调用名均正确。用户可匿名概述目标、已确认条款和下一步，省略原信；本人复核事实与承诺，系统不发送。\",\n      \"14 天内分批登记、每人观察 7 天，以到期开始者去重计数。编号关联两次回执，记录真实草稿、复核和求助情况，失访留在分母。扩大、重测和暂停均有规则，结论限于本轮自报完成情况。\"\n    ],\n    \"red\": [],\n    \"fix\": \"把“求助”对独立完成的影响写清。允许查教程；若维护者实时指导了关键步骤，即使最终由参与者操作，也单列为协助完成。\"\n  }\n}",
+      "input_sha256": "d948ab4a3186cfeb1586c1ebdf449261ca169472658128c9d64b67e6aa39c45e",
+      "output_sha256": "223564dbafc695c25c02c71d2371f34abe0a9ef686247982ff2e43eeb695528d",
+      "tokens": {
+        "input_tokens": 20171,
+        "output_tokens": 723
+      },
+      "warnings": [
+        "Exceeded skills context budget. All skill descriptions were removed and 29 additional skills were not included in the model-visible skills list."
+      ]
+    }
+  }
+}

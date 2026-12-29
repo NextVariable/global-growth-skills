@@ -1,16 +1,16 @@
 {
-  "recorded_at_utc": "2026-12-27T13:57:12.893427+00:00",
-  "source": "global-growth-skills pinned Git checkout, independently and together. Also verified skills CLI 1.12.2 local installs against the same 61 files.",
+  "recorded_at_utc": "2026-12-29T11:58:14.298118+00:00",
+  "source": "Local pinned Git source via scripts/install.py. Verified individual installs, pair, all five and repeat-install refusal.",
   "destination": "fresh temporary directory",
   "skills": [
     {
       "skill": "global-gtm-strategy-skill",
-      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
+      "revision": "c3e0a3ff8063fc548dd25706e17cd3710d8b6a1f",
       "files": 22,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "e035ec1f5b8104e9ff709cc9df0858c5d91a2dc02a5e7e327e9142c242c7eed4",
+        "SKILL.md": "5e488195fa97ddbb4899d4677a853fd0e552f3cc881e5f648f0a053fb3e68625",
         "agents/openai.yaml": "41ac89a49093f118df6e7cf3f579e7cb18c81a048040a83ce845a3104576ae5e",
         "references/alternatives.md": "31c9ff8d721a5fa1d283cafe6b5c5f0301cb8195914a2a94011679f4117664e2",
         "references/attribution.md": "25514b844a433916fab9c3ee17857bb4d7a87772b585eee6a0d296f2f9a47dfb",
@@ -35,7 +35,7 @@
     },
     {
       "skill": "global-growth-content",
-      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
+      "revision": "c3e0a3ff8063fc548dd25706e17cd3710d8b6a1f",
       "files": 12,
       "format_check": "passed",
       "file_sha256": {
@@ -55,7 +55,7 @@
     },
     {
       "skill": "global-launch-acquisition",
-      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
+      "revision": "c3e0a3ff8063fc548dd25706e17cd3710d8b6a1f",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
@@ -72,12 +72,12 @@
     },
     {
       "skill": "global-sales-retention",
-      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
+      "revision": "c3e0a3ff8063fc548dd25706e17cd3710d8b6a1f",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "372a923d3a68e2abc67fa5bc5f3894580aacda6686c692c2520a3d673dceac3a",
+        "SKILL.md": "ee51190a4a01f435c5515f786fc184d349916c51e3d1baa2f545493ca59bfa0b",
         "agents/openai.yaml": "598b124ffd420268ecb57c81347fde6b9db1b681c0a55726c5c5820e91c794bd",
         "references/activation-and-conversion.md": "3814a508bba15254428eb9cf8747d5197941ef1bc329b54aeb669d10939a003a",
         "references/deal-and-delivery.md": "6b355a86793f38ba2a94c221448f491ba39a7d99e1b5d01232a97f676fc391d2",
@@ -89,22 +89,22 @@
     },
     {
       "skill": "global-growth-experiments",
-      "revision": "c8e87dfe00cc7120f814b76afa8ebd59d24dab9a",
+      "revision": "c3e0a3ff8063fc548dd25706e17cd3710d8b6a1f",
       "files": 9,
       "format_check": "passed",
       "file_sha256": {
         "LICENSE": "4f18feab6cac96e3e33da744be4cd74db6b779326008bfaf2b3243ecf16811ca",
-        "SKILL.md": "8f264f0f75f17b753e1185ecdad416e5dfca8bef10272c546dad22610cc08889",
+        "SKILL.md": "87b3997fe99354045cbaa5d22e0a64bb580c83a318cab614fa52da6adc8896ed",
         "agents/openai.yaml": "74550c69fcb828e8cbd38eda806a23d2a6eb7a876a9eeac38fc979711bb5e8de",
         "references/execution.md": "92293cf1107f559aea24c93e3b0679a167e0f0469dc1683618e8c512da2b8c9e",
-        "references/experiment-design.md": "e42cd8e4b446bf423eaec4f2e79135ca5c77cb771c9f0aac037e5b63e28875f4",
+        "references/experiment-design.md": "718a5be4610155e2568b27ff3f5229a196edabc4e5cfd9f3415e96414e8a2c5d",
         "references/learning.md": "995609afcd1271fd3795cf92797353beb54f1ff9c948c338f9f4ae592ff35428",
         "references/measurement.md": "d2506524738090062c1aacf722642bf08cdf925559561d39194c9563f9967ab4",
         "scripts/conversion_summary.py": "95e6d3737838456c4ea4b07939e7d917b805f6b0197734d7655ec279c94a0f45",
-        "templates/experiment.md": "4dab4026b51917145ddb3032afc5fc029f1e1243321b7a766e9260cb91e30188"
+        "templates/experiment.md": "aedbcf905f41ed76458e46cf003eb9554df0305f792e793a24aac3ee18b082be"
       }
     }
   ],
   "repeat_install_refused": true,
-  "limits": "Local installation parity and overwrite protection. Historical installation records are in pre-monorepo-install.json."
+  "limits": "Local file parity and overwrite protection. Does not test external business results or client behavior."
 }

@@ -4,6 +4,8 @@ The current workflow is on `main`. [V1.0.0](https://github.com/NextVariable/glob
 
 ## Unreleased
 
+- 明确市场选择的取舍依据，补齐销售与留存的独立首用回复步骤。修订增长实验的小规模试用指引，关联开始记录与回执，分开独立完成、求助、失访和未到期。[盲评和同题复测](validation/first-use-blind/README.md)。
+
 - 安装预览提前报告目标冲突，写入必须使用完整的 `--install`。补充首次调用和官网邮件案例的复现步骤。
 
 - 在完整 Git 检出中校验安装清单的固定提交及其 `skills/` 内容。浅克隆与源码压缩包明确标记未执行的检查。

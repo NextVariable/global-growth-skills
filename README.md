@@ -103,6 +103,8 @@ python -m harness --db "$db" export demo > "$work/gtm-package.md"
 
 ## Evidence
 
+- [开源产品英语首用盲评](validation/first-use-blind/README.md) · 同一简报，三对草稿，匿名换序评分。含原文、失访问题、修订及同题复测。
+
 - [新签涨价，CSV 导出暂停，还要招新吗？](validation/release-20261028/02-delivery-v2-current.md) 这次历史模拟演练保留了[原始任务](validation/release-20261028/00-request-and-routing.md)、[改价前草稿](validation/release-20261028/01-delivery-v1.md)和[核验范围](validation/release-20261028/03-impact-and-status.md)。可对照新老客户邮件及暂停转介的条件。没有真实客户触达或付款。
 - [AI 录音设备出海](examples/ai-recorder.md)是人工编写的教学示例，展示五个 Skill 分别能交付什么。
 - [硬件订阅文案历史对照](examples/ai-recorder.md#历史对照)保留了普通提示和 Skill 各自做得更好的地方，附两份旧稿和盲审记录。
