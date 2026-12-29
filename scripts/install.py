@@ -66,17 +66,27 @@ def select(entries, only):
     names = set(only or [item["skill"] for item in entries])
     unknown = names - {item["skill"] for item in entries}
     if unknown:
-        raise ValueError("unknown skill: " + ", ".join(sorted(unknown)))
+        raise ValueError(
+            "unknown skill: " + ", ".join(sorted(unknown))
+            + ". Use --only without the $ prefix. Available: "
+            + ", ".join(item["skill"] for item in entries)
+        )
     return [item for item in entries if item["skill"] in names]
 
 
 def check_dest(entries, dest):
-    if dest.exists() and not dest.is_dir():
-        raise ValueError("destination is not a directory")
+    for path in (dest, *dest.parents):
+        if path.exists() or path.is_symlink():
+            if not path.is_dir():
+                raise ValueError(f"destination is not a directory: {path}")
+            break
     for item in entries:
         target = dest / item["skill"]
         if target.exists() or target.is_symlink():
-            raise ValueError(f"already exists; no files changed: {target}")
+            raise ValueError(
+                f"already exists; no files changed: {target}. "
+                "Use a fresh --dest or see docs/upgrading.md before updating."
+            )
 
 
 def fetch(item, checkout):
@@ -182,9 +192,9 @@ def install(entries, dest, fetcher=fetch):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--dest", type=Path, required=True)
-    parser.add_argument("--only", nargs="+")
+    parser.add_argument("--only", nargs="+", help="skill names without $ (default: all five)")
     parser.add_argument(
         "--install", action="store_true", help="download and copy; otherwise only preview"
     )
@@ -195,12 +205,15 @@ def main():
         for item in entries:
             print(f"{item['skill']} @ {item['revision'][:12]} -> {dest / item['skill']}")
         if not args.install:
+            check_dest(entries, dest)
             print(
                 "Preview only. Add --install to download and copy. Existing skill directories will not be overwritten."
             )
             return 0
         installed = install(entries, dest)
         print("Installed: " + ", ".join(installed))
+        print("Reload your client in the target project. Invoke in chat: "
+              + ", ".join("$" + name for name in installed))
         return 0
     except (
         OSError,
