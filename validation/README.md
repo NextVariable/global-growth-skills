@@ -1,5 +1,7 @@
 # 合集验证
 
+[英语首用方案盲评与复测](first-use-blind/README.md) · 原始稿件、匿名评审与离线复算。
+
 [安装验收清单](accepted-install.json) · [当前回归测试](../tests/harness/) · [历史硬件文案对照](../examples/ai-recorder.md#历史对照) · [评估原则](../docs/quality.md)
 
 五个独立安装目录共用一个固定提交。迁移时逐个比对了 61 个文件，保留[迁移前记录](pre-monorepo-install.json)与[来源快照](../docs/upgrading.md)。已验证单独安装、整套安装、拒绝覆盖和 Codex 分别调用。调用检查使用合成任务，仅验证入口与基本响应。
